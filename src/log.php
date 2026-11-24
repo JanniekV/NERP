@@ -3,7 +3,7 @@
  * The log: every stock movement, cash withdrawal, rank change and (de)activation, newest first.
  *
  * What you see depends on your rank:
- * - everyone: treatment, purchased, returned, crafts, rank changes, (de)activations
+ * - everyone: manual stock movements (see MANUAL_MOVEMENT_TYPES), crafts, rank changes, (de)activations
  * - Senior Doctor and up: also sales, cash deposits and withdrawals, and stocktakes
  */
 
@@ -27,7 +27,7 @@ const LOG_FILTERS = [
  */
 function visible_movement_codes(array $user): array
 {
-    $codes = ['treatment', 'purchased', 'returned', 'craft'];
+    $codes = [...array_keys(MANUAL_MOVEMENT_TYPES), 'craft'];
     if (can('view_sales', $user)) {
         $codes[] = 'sale';
     }
@@ -67,7 +67,7 @@ function log_entries(array $user, string $filter = '', int $page = 1): array
 
     $codes = visible_movement_codes($user);
     if ($filter === 'stock') {
-        $codes = array_values(array_intersect($codes, ['treatment', 'purchased', 'returned']));
+        $codes = array_values(array_intersect($codes, array_keys(MANUAL_MOVEMENT_TYPES)));
     } elseif (in_array($filter, ['craft', 'sale', 'stocktake'], true)) {
         $codes = [$filter];
     } elseif ($filter !== '') {
@@ -251,10 +251,7 @@ function describe_log_entry(array $entry): array
     // Stock movements
     $items = $d['items'];
     $count = count($items);
-    $label = match ($d['code']) {
-        'treatment' => 'Treatment',
-        'purchased' => 'Purchased',
-        'returned'  => 'Returned',
+    $label = MANUAL_MOVEMENT_TYPES[$d['code']]['label'] ?? match ($d['code']) {
         'sale'      => 'Sale',
         'craft'     => 'Craft',
         'stocktake' => 'Stocktake',
@@ -282,9 +279,11 @@ function describe_log_entry(array $entry): array
         $summary .= ' · ' . $d['note'];
     }
 
-    $tone = match ($d['code']) {
-        'sale', 'treatment' => 'warning',
-        'craft', 'stocktake' => 'brand',
+    // Out of stock (sale, treatment, resupply ...) = amber, into stock = green, craft/stocktake = brass.
+    $tone = match (true) {
+        $d['code'] === 'sale' => 'warning',
+        in_array($d['code'], ['craft', 'stocktake'], true) => 'brand',
+        (MANUAL_MOVEMENT_TYPES[$d['code']]['direction'] ?? 1) < 0 => 'warning',
         default => 'success',
     };
 

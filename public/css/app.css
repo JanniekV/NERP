@@ -41,6 +41,11 @@
 
 .sl-btn--block { width: 100%; justify-content: center; }
 
+/* Dark mode: form fields and tiles sit a step darker than the card, so they stand out */
+[data-theme="dark"] .sl-input,
+[data-theme="dark"] .sl-select,
+[data-theme="dark"] .sl-textarea { background: var(--surface-100); }
+
 /* Page layouts */
 .sl-page-grid {
   display: grid;

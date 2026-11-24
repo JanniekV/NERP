@@ -36,7 +36,11 @@ INSERT INTO movement_types (code) VALUES
     ('returned'),
     ('sale'),
     ('craft'),
-    ('stocktake');
+    ('stocktake'),
+    ('resupply'),
+    ('otherout'),
+    ('donation'),
+    ('otherin');
 
 -- Products: Sellable
 INSERT INTO products (category_id, name, purchase_limit_id)

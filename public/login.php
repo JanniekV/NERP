@@ -29,7 +29,7 @@ view('header', ['pageTitle' => 'Log in', 'layout' => 'plain']);
 ?>
 <div class="sl-login">
     <div class="sl-card sl-login__card">
-        <h1 class="sl-login__title">NERP Stocklog</h1>
+        <h1 class="sl-login__title">PMO Stocklog</h1>
         <p class="sl-login__sub">Doctor's office ledger</p>
 
         <?php if ($error !== null): ?>
