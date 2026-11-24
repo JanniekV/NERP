@@ -164,6 +164,7 @@ view('header', ['pageTitle' => 'Stocktake', 'user' => $user]);
             <?php endforeach; ?>
 
             <div class="sl-row sl-sticky-actions">
+                <button class="sl-btn sl-btn--ghost" type="submit" form="cancel-stocktake">Cancel stocktake</button>
                 <button class="sl-btn sl-btn--primary" type="submit" name="action" value="review">Review differences</button>
             </div>
 
@@ -210,6 +211,7 @@ view('header', ['pageTitle' => 'Stocktake', 'user' => $user]);
                     </div>
 
                     <div class="sl-panel__actions">
+                        <button class="sl-btn sl-btn--ghost sl-actions-left" type="submit" form="cancel-stocktake">Cancel stocktake</button>
                         <button class="sl-btn" type="submit" name="action" value="back" formnovalidate>Back to counting</button>
                         <button class="sl-btn sl-btn--primary" type="submit" name="action" value="complete">Confirm stocktake</button>
                     </div>
@@ -218,11 +220,12 @@ view('header', ['pageTitle' => 'Stocktake', 'user' => $user]);
         <?php endif; ?>
     </form>
 
-    <form method="post" class="sl-flash" onsubmit="return confirm('Cancel this stocktake? Your counts are lost and nothing changes in the stock.');">
+    <!-- The Cancel buttons above submit this form (form="cancel-stocktake"); forms cannot be nested. -->
+    <form method="post" id="cancel-stocktake" hidden
+          onsubmit="return confirm('Cancel this stocktake? Your counts are lost and nothing changes in the stock.');">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="cancel">
         <input type="hidden" name="stocktake_id" value="<?= (int) $running['id'] ?>">
-        <button class="sl-btn sl-btn--ghost" type="submit">Cancel stocktake</button>
     </form>
 <?php endif; ?>
 

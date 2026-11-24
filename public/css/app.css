@@ -192,8 +192,9 @@
 .sl-sticky-actions {
   position: sticky; bottom: 0; z-index: 1;
   padding: var(--space-3) 0; background: var(--surface-100); border-top: 1px solid var(--line);
-  justify-content: flex-end;
+  justify-content: space-between;
 }
+.sl-actions-left { margin-right: auto; }
 
 /* Dashboard */
 .sl-dash-sub { margin: 0; }
