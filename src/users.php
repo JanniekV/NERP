@@ -7,10 +7,6 @@
 
 declare(strict_types=1);
 
-class ValidationError extends RuntimeException
-{
-}
-
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_BYTES  = 72; // bcrypt ignores everything after 72 bytes
 

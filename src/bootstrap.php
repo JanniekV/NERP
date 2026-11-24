@@ -16,6 +16,7 @@ require ROOT_PATH . '/src/permissions.php';
 require ROOT_PATH . '/src/auth.php';
 require ROOT_PATH . '/src/navigation.php';
 require ROOT_PATH . '/src/users.php';
+require ROOT_PATH . '/src/stock.php';
 
 // Every date and time in PHP and in the database is UTC.
 date_default_timezone_set('UTC');

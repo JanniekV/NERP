@@ -6,6 +6,14 @@
 declare(strict_types=1);
 
 /**
+ * A problem the user can fix (wrong input, not allowed, not enough stock).
+ * Pages catch it and show the message; other errors stay hidden.
+ */
+class ValidationError extends RuntimeException
+{
+}
+
+/**
  * Read a value from config/config.php. Use dots for nested keys: config('db.host').
  */
 function config(string $key, mixed $default = null): mixed

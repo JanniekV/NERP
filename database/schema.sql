@@ -157,6 +157,7 @@ CREATE TABLE stock_movements (
     id               INT UNSIGNED     NOT NULL AUTO_INCREMENT,
     movement_type_id TINYINT UNSIGNED NOT NULL,
     user_id          INT UNSIGNED     NOT NULL,
+    note             VARCHAR(255)     NULL,     -- optional note from the doctor
     created_at       DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_stock_movements_created_at (created_at),
