@@ -17,7 +17,7 @@ $current = current_page();
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($pageTitle) ?> · NERP Stocklog</title>
+    <title><?= e($pageTitle) ?> · PMO Stocklog</title>
 
     <script>
         // Set the theme before the page draws, so it never flashes the wrong colours.
@@ -43,7 +43,7 @@ $current = current_page();
 
 <?php if ($layout === 'app' && $user !== null): ?>
 <nav class="sl-nav" aria-label="Main">
-    <a class="sl-nav__brand" href="<?= e(url('dashboard.php')) ?>">NERP Stocklog</a>
+    <a class="sl-nav__brand" href="<?= e(url('dashboard.php')) ?>">PMO Stocklog</a>
 
     <div class="sl-nav__links">
         <?php foreach (nav_items($user) as $item): ?>
