@@ -65,7 +65,13 @@ view('header', ['pageTitle' => 'Stock', 'user' => $user]);
                 <span class="sl-muted sl-small"><?= count($items) ?> products</span>
             </summary>
             <div class="sl-table-wrap">
-                <table class="sl-table">
+                <table class="sl-table sl-table--fixed">
+                    <colgroup>
+                        <col>
+                        <col style="width: 140px">
+                        <col style="width: 140px">
+                        <col style="width: 180px">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th>Product</th>

@@ -41,13 +41,19 @@ view('header', ['pageTitle' => 'Products', 'user' => $user]);
         <details class="sl-category" open>
             <summary class="sl-category__summary"><span><?= e($category) ?></span></summary>
             <div class="sl-table-wrap">
-                <table class="sl-table">
+                <table class="sl-table sl-table--fixed">
+                    <colgroup>
+                        <col>
+                        <col style="width: 140px">
+                        <col style="width: 180px">
+                        <col style="width: 180px">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th>Product</th>
                             <th class="sl-col-num">In stock</th>
                             <th>Minimum stock</th>
-                            <?php if ($sellable): ?><th>Price</th><?php endif; ?>
+                            <th>Price</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -60,7 +66,9 @@ view('header', ['pageTitle' => 'Products', 'user' => $user]);
                                     <input class="sl-input sl-input--narrow" id="min-<?= $id ?>" name="min_stock[<?= $id ?>]"
                                            type="number" min="0" step="1" value="<?= (int) $p['min_stock'] ?>">
                                 </td>
-                                <?php if ($sellable): ?>
+                                <?php if (!$sellable): ?>
+                                    <td><span class="sl-muted sl-small">Not for sale</span></td>
+                                <?php else: ?>
                                     <td>
                                         <?php if ($canPrice): ?>
                                             <label class="sl-visually-hidden" for="price-<?= $id ?>">Price of <?= e($p['name']) ?></label>

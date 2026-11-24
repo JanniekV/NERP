@@ -77,6 +77,12 @@
 .sl-category__summary::before { content: "\25B8"; font-family: var(--font-body); font-size: 16px; margin-right: var(--space-2); color: var(--ink-muted); }
 .sl-category[open] > .sl-category__summary::before { content: "\25BE"; }
 .sl-category__summary > span:first-child { margin-right: auto; }
+.sl-category__summary > span + span { font-family: var(--font-body); }
+
+/* Category tables share fixed column widths (set with <colgroup>), so columns line up across categories */
+.sl-table--fixed { table-layout: fixed; min-width: 640px; }
+.sl-table--fixed td:first-child { overflow-wrap: anywhere; }
+.sl-table--fixed .sl-input { max-width: 100%; }
 
 /* Panel: a card with a header bar (Stock movement, later New sale) */
 .sl-panel { background: var(--surface-200); border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-card); }
