@@ -15,8 +15,12 @@ declare(strict_types=1);
  */
 const MANUAL_MOVEMENT_TYPES = [
     'treatment' => ['label' => 'Treatment', 'direction' => -1],
+    'resupply' => ['label' => 'Resupply', 'direction' => -1],
+    'otherout' => ['label' => 'Other Out', 'direction' => -1],
     'purchased' => ['label' => 'Purchased', 'direction' => 1],
     'returned'  => ['label' => 'Returned',  'direction' => 1],
+    'donation'  => ['label' => 'Donation',  'direction' => 1],
+    'otherin'  => ['label' => 'Other In',  'direction' => 1],
 ];
 
 const MAX_LINE_QUANTITY = 100000;
