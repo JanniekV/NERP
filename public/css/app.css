@@ -188,6 +188,13 @@
 .sl-table tr.sl-row--short td { background: var(--danger-soft); }
 .sl-select--auto { width: auto; }
 
+/* Stocktake: keep the button in reach on the long count list */
+.sl-sticky-actions {
+  position: sticky; bottom: 0; z-index: 1;
+  padding: var(--space-3) 0; background: var(--surface-100); border-top: 1px solid var(--line);
+  justify-content: flex-end;
+}
+
 /* Two-option toggle (Putting in / Taking out) */
 .sl-toggle { border: 0; margin: 0; padding: 0; }
 .sl-toggle legend { padding: 0; margin-bottom: var(--space-2); }

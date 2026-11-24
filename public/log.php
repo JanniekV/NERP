@@ -43,7 +43,7 @@ view('header', ['pageTitle' => 'Log', 'user' => $user]);
                     <td class="sl-small sl-log__time"><?= time_tag($entry['created_at']) ?></td>
                     <td><span class="sl-badge sl-badge--<?= e($info['tone']) ?>"><?= e($info['type']) ?></span></td>
                     <td>
-                        <?php if (count($items) > 1 || ($entry['kind'] === 'movement' && in_array($entry['detail']['code'], ['sale', 'craft'], true))): ?>
+                        <?php if (count($items) > 1 || ($entry['kind'] === 'movement' && in_array($entry['detail']['code'], ['sale', 'craft', 'stocktake'], true) && $items !== [])): ?>
                             <details class="sl-log__details">
                                 <summary><?= e($info['summary']) ?></summary>
                                 <ul class="sl-log__items">

@@ -137,10 +137,11 @@ function add_log_details(array $rows): array
 
         $stmt = db()->prepare(
             "SELECT sm.id, sm.note, mt.code, c.name AS civilian_name, c.id AS civilian_id,
-                    cr.craft_count, cr.recipe_product_id
+                    cr.craft_count, cr.recipe_product_id, stt.id AS stocktake_id, stt.comment AS stocktake_comment
              FROM stock_movements sm
              JOIN movement_types mt ON mt.id = sm.movement_type_id
              LEFT JOIN crafts cr ON cr.stock_movement_id = sm.id
+             LEFT JOIN stocktakes stt ON stt.stock_movement_id = sm.id
              LEFT JOIN sales s ON s.stock_movement_id = sm.id
              LEFT JOIN civilians c ON c.id = s.civilian_id
              WHERE sm.id IN ($in)"
@@ -260,7 +261,10 @@ function describe_log_entry(array $entry): array
         default     => ucfirst($d['code']),
     };
 
-    if ($d['code'] === 'craft') {
+    if ($d['code'] === 'stocktake') {
+        $summary = ($count === 0 ? 'No differences' : $count . ' difference' . ($count === 1 ? '' : 's'))
+            . ($d['stocktake_comment'] !== null ? ' · ' . $d['stocktake_comment'] : '');
+    } elseif ($d['code'] === 'craft') {
         $made = array_values(array_filter($items, fn ($i) => (int) $i['product_id'] === (int) $d['recipe_product_id']))[0] ?? null;
         $summary = $made
             ? '+' . (int) $made['quantity'] . ' ' . $made['name'] . ' (' . (int) $d['craft_count'] . ' craft' . ((int) $d['craft_count'] === 1 ? '' : 's') . ')'

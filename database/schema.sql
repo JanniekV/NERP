@@ -220,8 +220,8 @@ CREATE TABLE stocktakes (
 CREATE TABLE stocktake_items (
     stocktake_id      INT UNSIGNED NOT NULL,
     product_id        INT UNSIGNED NOT NULL,
-    quantity_at_start INT          NOT NULL,
-    counted_quantity  INT UNSIGNED NOT NULL,
+    quantity_at_start INT          NOT NULL,   -- stock when the stocktake started
+    counted_quantity  INT UNSIGNED NULL,       -- filled in when the stocktake is completed
     PRIMARY KEY (stocktake_id, product_id),
     CONSTRAINT fk_sti_stocktake FOREIGN KEY (stocktake_id) REFERENCES stocktakes (id),
     CONSTRAINT fk_sti_product   FOREIGN KEY (product_id)   REFERENCES products (id)

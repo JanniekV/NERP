@@ -3,18 +3,18 @@
  * The main navigation. A link only shows when the user has the permission
  * AND the page exists, so pages appear in the menu as they are built.
  * New sale is not in the menu on purpose: a sale always starts from a civilian's page.
+ * Stocktake is not in the menu either: it starts from the Stock page.
  */
 
 declare(strict_types=1);
 
 const NAV_ITEMS = [
     ['file' => 'dashboard.php',      'label' => 'Dashboard',      'permission' => null],
-    ['file' => 'stock.php',          'label' => 'Stock',          'permission' => 'view_stock'],
+    ['file' => 'stock.php',          'label' => 'Stock',          'permission' => 'view_stock', 'also' => ['stocktake.php', 'stocktake-history.php']],
     ['file' => 'stock-movement.php', 'label' => 'Stock movement', 'permission' => 'log_stock_movement'],
     ['file' => 'sales.php',          'label' => 'Sales',          'permission' => 'view_sales'],
     ['file' => 'civilians.php',      'label' => 'Civilians',      'permission' => 'create_civilians', 'also' => ['civilian.php', 'new-sale.php']],
     ['file' => 'crafting.php',       'label' => 'Crafting',       'permission' => 'craft', 'also' => ['crafting-history.php']],
-    ['file' => 'stocktake.php',      'label' => 'Stocktake',      'permission' => 'stocktake'],
     ['file' => 'cash.php',           'label' => 'Cash',           'permission' => 'view_cash'],
     ['file' => 'log.php',            'label' => 'Log',            'permission' => 'view_log'],
     ['file' => 'users.php',          'label' => 'Users',          'permission' => 'create_users'],
