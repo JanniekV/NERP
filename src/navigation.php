@@ -13,7 +13,7 @@ const NAV_ITEMS = [
     ['file' => 'stock-movement.php', 'label' => 'Stock movement', 'permission' => 'log_stock_movement'],
     ['file' => 'sales.php',          'label' => 'Sales',          'permission' => 'view_sales'],
     ['file' => 'civilians.php',      'label' => 'Civilians',      'permission' => 'create_civilians', 'also' => ['civilian.php', 'new-sale.php']],
-    ['file' => 'crafting.php',       'label' => 'Crafting',       'permission' => 'craft'],
+    ['file' => 'crafting.php',       'label' => 'Crafting',       'permission' => 'craft', 'also' => ['crafting-history.php']],
     ['file' => 'stocktake.php',      'label' => 'Stocktake',      'permission' => 'stocktake'],
     ['file' => 'cash.php',           'label' => 'Cash',           'permission' => 'view_cash'],
     ['file' => 'log.php',            'label' => 'Log',            'permission' => 'view_log'],

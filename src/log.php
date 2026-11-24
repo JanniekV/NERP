@@ -1,0 +1,288 @@
+<?php
+/**
+ * The log: every stock movement, cash withdrawal, rank change and (de)activation, newest first.
+ *
+ * What you see depends on your rank:
+ * - everyone: treatment, purchased, returned, crafts, rank changes, (de)activations
+ * - Senior Doctor and up: also sales, cash deposits and withdrawals, and stocktakes
+ */
+
+declare(strict_types=1);
+
+const LOG_PAGE_SIZE = 50;
+
+/** Log filters: key => label. */
+const LOG_FILTERS = [
+    ''          => 'Everything',
+    'stock'     => 'Stock movements',
+    'craft'     => 'Crafts',
+    'sale'      => 'Sales',
+    'stocktake' => 'Stocktakes',
+    'cash'      => 'Cash',
+    'users'     => 'Users',
+];
+
+/**
+ * Movement types this user may see in the log.
+ */
+function visible_movement_codes(array $user): array
+{
+    $codes = ['treatment', 'purchased', 'returned', 'craft'];
+    if (can('view_sales', $user)) {
+        $codes[] = 'sale';
+    }
+    if (can('view_stocktake_history', $user)) {
+        $codes[] = 'stocktake';
+    }
+    return $codes;
+}
+
+/**
+ * Filters this user may choose.
+ */
+function visible_log_filters(array $user): array
+{
+    $filters = LOG_FILTERS;
+    if (!can('view_sales', $user)) {
+        unset($filters['sale']);
+    }
+    if (!can('view_stocktake_history', $user)) {
+        unset($filters['stocktake']);
+    }
+    if (!can('view_cash', $user)) {
+        unset($filters['cash']);
+    }
+    return $filters;
+}
+
+/**
+ * One page of log entries. Returns ['entries' => [...], 'has_more' => bool].
+ */
+function log_entries(array $user, string $filter = '', int $page = 1): array
+{
+    $filters = visible_log_filters($user);
+    if (!array_key_exists($filter, $filters)) {
+        $filter = '';
+    }
+
+    $codes = visible_movement_codes($user);
+    if ($filter === 'stock') {
+        $codes = array_values(array_intersect($codes, ['treatment', 'purchased', 'returned']));
+    } elseif (in_array($filter, ['craft', 'sale', 'stocktake'], true)) {
+        $codes = [$filter];
+    } elseif ($filter !== '') {
+        $codes = [];
+    }
+
+    $parts = [];
+    $params = [];
+
+    if ($codes !== []) {
+        $placeholders = implode(',', array_fill(0, count($codes), '?'));
+        $parts[] = "SELECT 'movement' AS kind, sm.id AS ref_id, sm.created_at, u.ingame_name AS actor
+                    FROM stock_movements sm
+                    JOIN movement_types mt ON mt.id = sm.movement_type_id
+                    JOIN users u ON u.id = sm.user_id
+                    WHERE mt.code IN ($placeholders)";
+        array_push($params, ...$codes);
+    }
+    if (($filter === '' || $filter === 'cash') && can('view_cash', $user)) {
+        $parts[] = "SELECT 'withdrawal' AS kind, cw.id AS ref_id, cw.created_at, u.ingame_name AS actor
+                    FROM cash_withdrawals cw JOIN users u ON u.id = cw.user_id";
+        $parts[] = "SELECT 'deposit' AS kind, cd.id AS ref_id, cd.created_at, u.ingame_name AS actor
+                    FROM cash_deposits cd JOIN users u ON u.id = cd.user_id";
+    }
+    if ($filter === '' || $filter === 'users') {
+        $parts[] = "SELECT 'rank_change' AS kind, urc.id AS ref_id, urc.created_at, u.ingame_name AS actor
+                    FROM user_rank_changes urc JOIN users u ON u.id = urc.changed_by";
+        $parts[] = "SELECT 'status_change' AS kind, usc.id AS ref_id, usc.created_at, u.ingame_name AS actor
+                    FROM user_status_changes usc JOIN users u ON u.id = usc.changed_by";
+    }
+
+    if ($parts === []) {
+        return ['entries' => [], 'has_more' => false];
+    }
+
+    $page = max(1, $page);
+    $offset = ($page - 1) * LOG_PAGE_SIZE;
+    $sql = 'SELECT * FROM (' . implode(' UNION ALL ', $parts) . ') AS log
+            ORDER BY created_at DESC, ref_id DESC
+            LIMIT ' . (LOG_PAGE_SIZE + 1) . ' OFFSET ' . $offset;
+
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll();
+
+    $hasMore = count($rows) > LOG_PAGE_SIZE;
+    $rows = array_slice($rows, 0, LOG_PAGE_SIZE);
+
+    return ['entries' => add_log_details($rows), 'has_more' => $hasMore];
+}
+
+/**
+ * Fill in the details of each entry with one query per kind.
+ */
+function add_log_details(array $rows): array
+{
+    $idsByKind = [];
+    foreach ($rows as $row) {
+        $idsByKind[$row['kind']][] = (int) $row['ref_id'];
+    }
+
+    $details = [];
+
+    if (!empty($idsByKind['movement'])) {
+        $ids = $idsByKind['movement'];
+        $in = implode(',', array_fill(0, count($ids), '?'));
+
+        $stmt = db()->prepare(
+            "SELECT sm.id, sm.note, mt.code, c.name AS civilian_name, c.id AS civilian_id,
+                    cr.craft_count, cr.recipe_product_id
+             FROM stock_movements sm
+             JOIN movement_types mt ON mt.id = sm.movement_type_id
+             LEFT JOIN crafts cr ON cr.stock_movement_id = sm.id
+             LEFT JOIN sales s ON s.stock_movement_id = sm.id
+             LEFT JOIN civilians c ON c.id = s.civilian_id
+             WHERE sm.id IN ($in)"
+        );
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll() as $m) {
+            $details['movement'][(int) $m['id']] = $m + ['items' => []];
+        }
+
+        $stmt = db()->prepare(
+            "SELECT smi.stock_movement_id, smi.product_id, p.name, smi.quantity, smi.unit_price
+             FROM stock_movement_items smi
+             JOIN products p ON p.id = smi.product_id
+             WHERE smi.stock_movement_id IN ($in)
+             ORDER BY smi.quantity > 0, p.name"
+        );
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll() as $item) {
+            $details['movement'][(int) $item['stock_movement_id']]['items'][] = $item;
+        }
+    }
+
+    if (!empty($idsByKind['withdrawal'])) {
+        $ids = $idsByKind['withdrawal'];
+        $stmt = db()->prepare('SELECT id, amount, reason FROM cash_withdrawals WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll() as $w) {
+            $details['withdrawal'][(int) $w['id']] = $w;
+        }
+    }
+
+    if (!empty($idsByKind['deposit'])) {
+        $ids = $idsByKind['deposit'];
+        $stmt = db()->prepare('SELECT id, amount, reason FROM cash_deposits WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll() as $d) {
+            $details['deposit'][(int) $d['id']] = $d;
+        }
+    }
+
+    if (!empty($idsByKind['rank_change'])) {
+        $ids = $idsByKind['rank_change'];
+        $stmt = db()->prepare(
+            'SELECT urc.id, u.ingame_name AS target, o.name AS old_rank, n.name AS new_rank, n.level > o.level AS promoted
+             FROM user_rank_changes urc
+             JOIN users u ON u.id = urc.user_id
+             JOIN ranks o ON o.id = urc.old_rank_id
+             JOIN ranks n ON n.id = urc.new_rank_id
+             WHERE urc.id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'
+        );
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll() as $r) {
+            $details['rank_change'][(int) $r['id']] = $r;
+        }
+    }
+
+    if (!empty($idsByKind['status_change'])) {
+        $ids = $idsByKind['status_change'];
+        $stmt = db()->prepare(
+            'SELECT usc.id, u.ingame_name AS target, usc.is_active
+             FROM user_status_changes usc JOIN users u ON u.id = usc.user_id
+             WHERE usc.id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'
+        );
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll() as $s) {
+            $details['status_change'][(int) $s['id']] = $s;
+        }
+    }
+
+    foreach ($rows as &$row) {
+        $row['detail'] = $details[$row['kind']][(int) $row['ref_id']] ?? null;
+    }
+    unset($row);
+
+    return array_values(array_filter($rows, fn (array $r): bool => $r['detail'] !== null));
+}
+
+/**
+ * Label and short summary for one entry: ['type' => ..., 'tone' => ..., 'summary' => ...].
+ */
+function describe_log_entry(array $entry): array
+{
+    $d = $entry['detail'];
+
+    switch ($entry['kind']) {
+        case 'deposit':
+            return ['type' => 'Cash deposit', 'tone' => 'success', 'summary' => '+' . money($d['amount']) . ' · ' . $d['reason']];
+
+        case 'withdrawal':
+            return ['type' => 'Cash withdrawal', 'tone' => 'danger', 'summary' => '−' . money($d['amount']) . ' · ' . $d['reason']];
+
+        case 'rank_change':
+            return [
+                'type'    => (int) $d['promoted'] ? 'Promotion' : 'Demotion',
+                'tone'    => 'brand',
+                'summary' => $d['target'] . ': ' . $d['old_rank'] . ' → ' . $d['new_rank'],
+            ];
+
+        case 'status_change':
+            return [
+                'type'    => (int) $d['is_active'] ? 'Reactivated' : 'Deactivated',
+                'tone'    => (int) $d['is_active'] ? 'success' : 'danger',
+                'summary' => $d['target'],
+            ];
+    }
+
+    // Stock movements
+    $items = $d['items'];
+    $count = count($items);
+    $label = match ($d['code']) {
+        'treatment' => 'Treatment',
+        'purchased' => 'Purchased',
+        'returned'  => 'Returned',
+        'sale'      => 'Sale',
+        'craft'     => 'Craft',
+        'stocktake' => 'Stocktake',
+        default     => ucfirst($d['code']),
+    };
+
+    if ($d['code'] === 'craft') {
+        $made = array_values(array_filter($items, fn ($i) => (int) $i['product_id'] === (int) $d['recipe_product_id']))[0] ?? null;
+        $summary = $made
+            ? '+' . (int) $made['quantity'] . ' ' . $made['name'] . ' (' . (int) $d['craft_count'] . ' craft' . ((int) $d['craft_count'] === 1 ? '' : 's') . ')'
+            : $count . ' products';
+    } elseif ($d['code'] === 'sale') {
+        $total = array_sum(array_map(fn ($i) => -(int) $i['quantity'] * (float) $i['unit_price'], $items));
+        $summary = money($total) . ' to ' . $d['civilian_name'];
+    } elseif ($count === 1) {
+        $q = (int) $items[0]['quantity'];
+        $summary = ($q > 0 ? '+' : '−') . abs($q) . ' ' . $items[0]['name'];
+    } else {
+        $summary = $count . ' products';
+    }
+    if ($d['note'] !== null) {
+        $summary .= ' · ' . $d['note'];
+    }
+
+    $tone = match ($d['code']) {
+        'sale', 'treatment' => 'warning',
+        'craft', 'stocktake' => 'brand',
+        default => 'success',
+    };
+
+    return ['type' => $label, 'tone' => $tone, 'summary' => $summary];
+}

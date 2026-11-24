@@ -262,10 +262,12 @@ function log_manual_movement(array $user, string $direction, string $typeCode, a
 }
 
 /**
- * The latest manual movements (treatment, purchased, returned), one row per product.
+ * The feed under Stock movement: the latest manual movements (one row per product)
+ * plus crafts (ONE row per craft: the item that was made, with the ingredients as details).
  */
 function recent_manual_movements(int $limit = 15): array
 {
+    $limit = max(1, $limit);
     $codes = array_keys(MANUAL_MOVEMENT_TYPES);
     $placeholders = implode(',', array_fill(0, count($codes), '?'));
 
@@ -279,10 +281,49 @@ function recent_manual_movements(int $limit = 15): array
          JOIN products p ON p.id = smi.product_id
          WHERE mt.code IN ($placeholders)
          ORDER BY sm.created_at DESC, sm.id DESC, p.name
-         LIMIT " . max(1, $limit)
+         LIMIT $limit"
     );
     $stmt->execute($codes);
-    return $stmt->fetchAll();
+    $rows = $stmt->fetchAll();
+
+    // Crafts: only the row of the item that was made.
+    $crafts = db()->query(
+        "SELECT sm.id, sm.created_at, sm.note, 'craft' AS type_code,
+                u.ingame_name AS user_name, p.name AS product_name, smi.quantity, cr.craft_count
+         FROM crafts cr
+         JOIN stock_movements sm ON sm.id = cr.stock_movement_id
+         JOIN users u ON u.id = sm.user_id
+         JOIN stock_movement_items smi ON smi.stock_movement_id = sm.id AND smi.product_id = cr.recipe_product_id
+         JOIN products p ON p.id = cr.recipe_product_id
+         ORDER BY sm.created_at DESC, sm.id DESC
+         LIMIT $limit"
+    )->fetchAll();
+
+    if ($crafts !== []) {
+        $ids = array_column($crafts, 'id');
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $used = db()->prepare(
+            "SELECT smi.stock_movement_id, p.name, -smi.quantity AS quantity
+             FROM stock_movement_items smi
+             JOIN products p ON p.id = smi.product_id
+             WHERE smi.stock_movement_id IN ($in) AND smi.quantity < 0
+             ORDER BY p.name"
+        );
+        $used->execute($ids);
+        $ingredients = [];
+        foreach ($used->fetchAll() as $u) {
+            $ingredients[(int) $u['stock_movement_id']][] = $u;
+        }
+        foreach ($crafts as &$craft) {
+            $craft['ingredients'] = $ingredients[(int) $craft['id']] ?? [];
+        }
+        unset($craft);
+        $rows = array_merge($rows, $crafts);
+    }
+
+    usort($rows, fn (array $a, array $b): int => [$b['created_at'], (int) $b['id']] <=> [$a['created_at'], (int) $a['id']]);
+
+    return array_slice($rows, 0, $limit);
 }
 
 /**

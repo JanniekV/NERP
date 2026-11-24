@@ -37,6 +37,7 @@ const PERMISSIONS = [
     'edit_civilians'         => RANK_MANAGING_DOCTOR,
     'set_min_stock'          => RANK_MANAGING_DOCTOR,
     'withdraw_cash'          => RANK_MANAGING_DOCTOR,
+    'deposit_cash'           => RANK_MANAGING_DOCTOR,
     'view_crafting_history'  => RANK_MANAGING_DOCTOR,
 
     // Medical Director and up

@@ -157,16 +157,27 @@ view('header', ['pageTitle' => 'Stock movement', 'user' => $user]);
         <?php else: ?>
             <ul class="sl-feed">
                 <?php foreach ($recent as $row): ?>
-                    <?php $qty = (int) $row['quantity']; ?>
+                    <?php $qty = (int) $row['quantity']; $isCraft = $row['type_code'] === 'craft'; ?>
                     <li class="sl-feed__item">
-                        <span class="sl-qty-badge <?= $qty > 0 ? 'sl-qty-badge--plus' : 'sl-qty-badge--minus' ?>">
+                        <span class="sl-qty-badge <?= $isCraft ? 'sl-qty-badge--craft' : ($qty > 0 ? 'sl-qty-badge--plus' : 'sl-qty-badge--minus') ?>">
                             <?= $qty > 0 ? '+' . $qty : '−' . abs($qty) ?>
                         </span>
                         <span class="sl-feed__main">
                             <span class="sl-feed__title"><?= e($row['product_name']) ?></span>
-                            <span class="sl-feed__meta">
-                                <?= e(MANUAL_MOVEMENT_TYPES[$row['type_code']]['label'] ?? $row['type_code']) ?><?= $row['note'] !== null ? ' · ' . e($row['note']) : '' ?>
-                            </span>
+                            <?php if ($isCraft): ?>
+                                <details class="sl-feed__details">
+                                    <summary class="sl-feed__meta">
+                                        Crafted · <?= (int) $row['craft_count'] ?> craft<?= (int) $row['craft_count'] === 1 ? '' : 's' ?>
+                                    </summary>
+                                    <span class="sl-feed__meta">
+                                        Used <?= e(implode(', ', array_map(fn ($i) => $i['quantity'] . '× ' . $i['name'], $row['ingredients']))) ?>
+                                    </span>
+                                </details>
+                            <?php else: ?>
+                                <span class="sl-feed__meta">
+                                    <?= e(MANUAL_MOVEMENT_TYPES[$row['type_code']]['label'] ?? $row['type_code']) ?><?= $row['note'] !== null ? ' · ' . e($row['note']) : '' ?>
+                                </span>
+                            <?php endif; ?>
                         </span>
                         <span class="sl-feed__side">
                             <span class="sl-feed__title"><?= e($row['user_name']) ?></span>
