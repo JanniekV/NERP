@@ -5,6 +5,13 @@
  */
 
 return [
+    // Show PHP errors in the browser. true locally, false on real hosting.
+    'debug' => true,
+
+    // Leave empty when the web server's document root is the public/ folder.
+    // Use e.g. '/stocklog' if the site lives in a sub folder.
+    'base_url' => '',
+
     'db' => [
         'host'     => 'localhost',
         'port'     => 8889,            // MAMP default MySQL port (use 3306 on most hosting)

@@ -1,0 +1,44 @@
+/* NERP Stocklog — page layout. Components and colours come from tokens.css and stocklog.css. */
+
+.sl-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-8);
+}
+
+.sl-flash { margin-bottom: var(--space-4); }
+
+/* Nav: user, theme toggle and logout on the right */
+.sl-nav { flex-wrap: wrap; }
+.sl-nav__brand { margin-right: 0; }
+.sl-nav__links { flex: 1; }
+.sl-nav__actions { display: flex; align-items: center; gap: var(--space-3); }
+.sl-nav__actions .sl-nav__link { padding: 0; }
+.sl-nav__logout { margin: 0; }
+
+/* Login page */
+.sl-plain { min-height: 100vh; }
+.sl-login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+.sl-login__card { width: 100%; max-width: 400px; }
+.sl-login__title {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 400;
+  text-align: center;
+  margin: 0 0 var(--space-2);
+}
+.sl-login__sub { text-align: center; color: var(--ink-muted); margin: 0 0 var(--space-6); }
+.sl-plain > .sl-flash { max-width: 400px; margin: var(--space-6) auto 0; }
+
+.sl-btn--block { width: 100%; justify-content: center; }
+
+@media (max-width: 640px) {
+  .sl-container { padding: var(--space-4); }
+  .sl-nav { padding: var(--space-3) var(--space-4); gap: var(--space-3); }
+}

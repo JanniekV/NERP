@@ -1,0 +1,39 @@
+<?php
+/**
+ * The main navigation. A link only shows when the user has the permission
+ * AND the page exists, so pages appear in the menu as they are built.
+ */
+
+declare(strict_types=1);
+
+const NAV_ITEMS = [
+    ['file' => 'dashboard.php',      'label' => 'Dashboard',      'permission' => null],
+    ['file' => 'stock.php',          'label' => 'Stock',          'permission' => 'view_stock'],
+    ['file' => 'stock-movement.php', 'label' => 'Stock movement', 'permission' => 'log_stock_movement'],
+    ['file' => 'new-sale.php',       'label' => 'New sale',       'permission' => 'make_sales'],
+    ['file' => 'sales.php',          'label' => 'Sales',          'permission' => 'view_sales'],
+    ['file' => 'civilians.php',      'label' => 'Civilians',      'permission' => 'create_civilians'],
+    ['file' => 'crafting.php',       'label' => 'Crafting',       'permission' => 'craft'],
+    ['file' => 'stocktake.php',      'label' => 'Stocktake',      'permission' => 'stocktake'],
+    ['file' => 'cash.php',           'label' => 'Cash',           'permission' => 'view_cash'],
+    ['file' => 'log.php',            'label' => 'Log',            'permission' => 'view_log'],
+    ['file' => 'users.php',          'label' => 'Users',          'permission' => 'create_users'],
+    ['file' => 'products.php',       'label' => 'Products',       'permission' => 'set_min_stock'],
+];
+
+function nav_items(array $user): array
+{
+    return array_values(array_filter(
+        NAV_ITEMS,
+        fn (array $item): bool => ($item['permission'] === null || can($item['permission'], $user))
+            && is_file(PUBLIC_PATH . '/' . $item['file'])
+    ));
+}
+
+/**
+ * The file name of the page being shown, e.g. "dashboard.php".
+ */
+function current_page(): string
+{
+    return basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+}
