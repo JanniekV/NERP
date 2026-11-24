@@ -33,7 +33,7 @@ $history = cash_history(50);
 
 view('header', ['pageTitle' => 'Cash', 'user' => $user]);
 ?>
-<h1>Cash</h1>
+<h1>Ledger</h1>
 
 <?php if ($error !== null && !$canChange): ?>
     <div class="sl-alert sl-alert--danger sl-flash" role="alert"><div><p class="sl-alert__title">Not logged</p><p class="sl-alert__body"><?= e($error) ?></p></div></div>
