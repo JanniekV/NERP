@@ -37,6 +37,7 @@ $current = current_page();
     <link rel="stylesheet" href="<?= e(url('css/app.css')) ?>">
     <script src="<?= e(url('js/theme.js')) ?>" defer></script>
     <script src="<?= e(url('js/time.js')) ?>" defer></script>
+    <script src="<?= e(url('js/countdown.js')) ?>" defer></script>
 </head>
 <body>
 
@@ -46,7 +47,7 @@ $current = current_page();
 
     <div class="sl-nav__links">
         <?php foreach (nav_items($user) as $item): ?>
-            <?php $active = $item['file'] === $current; ?>
+            <?php $active = nav_is_active($item, $current); ?>
             <a class="sl-nav__link<?= $active ? ' sl-nav__link--active' : '' ?>"
                href="<?= e(url($item['file'])) ?>"
                <?= $active ? 'aria-current="page"' : '' ?>><?= e($item['label']) ?></a>
