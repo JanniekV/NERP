@@ -1,6 +1,6 @@
 -- ------------------------------------------------------------
 -- NERP Stocklog - fixed data (import after schema.sql)
--- Prices are left empty (NULL): Medical Director+ sets them on the Products page.
+-- Sale prices: fill them in at the bottom of this file (or later on the Products page).
 -- Minimum stock starts at 0: Managing Doctor+ sets it on the Products page.
 -- ------------------------------------------------------------
 
@@ -383,5 +383,24 @@ FROM (
 ) AS v
 JOIN products r ON r.name = v.recipe
 JOIN products i ON i.name = v.ingredient;
+
+-- ------------------------------------------------------------
+-- SALE PRICES (Sellables only)
+-- Fill in the prices here before you import this file:
+-- replace NULL with the price in dollars, e.g. price = 4.50
+-- A product left on NULL has no price yet and cannot be sold;
+-- you can still set it later on the Products page (Medical Director+).
+-- ------------------------------------------------------------
+UPDATE products SET price = 15 WHERE name = 'Anti venom';
+UPDATE products SET price = 30 WHERE name = 'Condoms';
+UPDATE products SET price = 25 WHERE name = 'Ginseng tea';
+UPDATE products SET price = 10 WHERE name = 'Herbal bandage';
+UPDATE products SET price = 25 WHERE name = 'Honey lemon tea';
+UPDATE products SET price = 25 WHERE name = 'Lavender Tea';
+UPDATE products SET price = 25 WHERE name = 'Mint salts';
+UPDATE products SET price = NULL WHERE name = 'Pet Tonic';
+UPDATE products SET price = 10 WHERE name = 'Splint';
+UPDATE products SET price = 25 WHERE name = 'Strawberry salts';
+UPDATE products SET price = 15 WHERE name = 'Tourniquet';
 
 COMMIT;
