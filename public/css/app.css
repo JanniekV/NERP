@@ -38,6 +38,30 @@
 
 .sl-btn--block { width: 100%; justify-content: center; }
 
+/* Page layouts */
+.sl-page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-6);
+  align-items: start;
+}
+.sl-narrow { max-width: 480px; }
+
+/* Compact controls inside table rows */
+.sl-row--tight { gap: var(--space-2); flex-wrap: nowrap; }
+.sl-row--tight form { margin: 0; }
+.sl-select--sm { min-height: 32px; padding: 0 var(--space-2); font-size: 14px; width: auto; }
+
+/* Text only for screen readers */
+.sl-visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (max-width: 960px) {
+  .sl-page-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 640px) {
   .sl-container { padding: var(--space-4); }
   .sl-nav { padding: var(--space-3) var(--space-4); gap: var(--space-3); }
