@@ -1,3 +1,13 @@
 # Do not list folder contents.
 Options -Indexes
 DirectoryIndex index.php
+
+# Always use https: send http:// visitors to the same page on https://.
+# Skipped for localhost, so it does not break MAMP (which has no certificate).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
