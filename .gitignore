@@ -1,0 +1,43 @@
+# ------------------------------------------------------------
+# NERP Stocklog - .gitignore
+# ------------------------------------------------------------
+
+# Local configuration (database password, environment settings)
+config/config.php
+.env
+.env.*
+
+# Local SQL with real data (Medical Chief account, database dumps)
+database/medical_chief.sql
+database/dumps/
+*.sql.gz
+*.sql.bak
+
+# Logs and cache
+logs/
+*.log
+storage/cache/
+storage/sessions/
+
+# Dependencies (if Composer or npm are ever added)
+vendor/
+node_modules/
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Operating system files
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# MAMP / local server leftovers
+.htpasswd
+*.tmp
+*.swp
