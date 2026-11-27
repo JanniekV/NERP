@@ -414,5 +414,7 @@ WHERE name IN ('Strawberry salts', 'Mint salts');
 -- RESTRICTED PRODUCTS: only this rank and up may craft and sell them
 -- ------------------------------------------------------------
 UPDATE products SET min_rank_id = (SELECT id FROM ranks WHERE name = 'Managing Doctor') WHERE name = 'Condoms';
+UPDATE products SET min_rank_id = (SELECT id FROM ranks WHERE name = 'Managing Doctor')
+WHERE category_id = (SELECT id FROM categories WHERE name = 'Medications');
 
 COMMIT;
