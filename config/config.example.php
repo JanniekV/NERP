@@ -25,7 +25,4 @@ return [
     // plus the reference time zone below (Eastern Time, switches EST/EDT automatically).
     'reference_timezone'       => 'America/New_York',
     'reference_timezone_label' => 'ET',
-
-    // Log out after this many minutes without activity.
-    'session_timeout_minutes' => 30,
 ];

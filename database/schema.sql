@@ -89,6 +89,20 @@ CREATE TABLE user_account_changes (
     CONSTRAINT fk_uac_changed_by FOREIGN KEY (changed_by) REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Stay logged in: one row per browser. The cookie holds "selector:validator",
+-- only a SHA-256 hash of the validator is stored. Removed on logout and on deactivation.
+CREATE TABLE user_login_tokens (
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id       INT UNSIGNED NOT NULL,
+    selector      CHAR(24)     NOT NULL,
+    token_hash    CHAR(64)     NOT NULL,
+    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_used_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_user_login_tokens_selector (selector),
+    CONSTRAINT fk_ult_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ------------------------------------------------------------
 -- Products and recipes
 -- ------------------------------------------------------------

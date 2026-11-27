@@ -177,6 +177,9 @@ function set_user_active(array $actor, int $targetId, bool $active): string
 
         $pdo->prepare('UPDATE users SET is_active = ? WHERE id = ?')
             ->execute([(int) $active, $target['id']]);
+        if (!$active) {
+            forget_all_logins((int) $target['id']);   // logged out everywhere
+        }
         $pdo->prepare(
             'INSERT INTO user_status_changes (user_id, is_active, changed_by) VALUES (?, ?, ?)'
         )->execute([$target['id'], (int) $active, $actor['id']]);
