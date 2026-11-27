@@ -9,8 +9,8 @@ $alerts = stock_alerts($products);
 $critical = array_values(array_filter($alerts, fn ($p) => stock_status((int) $p['stock'], (int) $p['min_stock']) === 'critical'));
 $low = count($alerts) - count($critical);
 
-$seniorView = can('view_cash', $user);
-$balance = $seniorView ? cash_balance() : null;
+$canSeeCash = can('view_cash', $user);
+$balance = $canSeeCash ? cash_balance() : null;
 $lastStocktake = can('view_stocktake_history', $user) ? last_completed_stocktake() : null;
 $running = running_stocktake();
 $activity = array_slice(log_entries($user)['entries'], 0, 8);
@@ -56,7 +56,7 @@ view('header', ['pageTitle' => 'Dashboard', 'user' => $user]);
         <div class="sl-stat"><?= $low ?></div>
         <p class="sl-small sl-muted">below the minimum</p>
     </a>
-    <?php if ($seniorView): ?>
+    <?php if ($canSeeCash): ?>
         <a class="sl-card sl-stat-card" href="<?= e(url('cash.php')) ?>">
             <p class="sl-card__meta">Cash balance</p>
             <div class="sl-stat"><?= e(money($balance)) ?></div>

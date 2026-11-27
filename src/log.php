@@ -4,7 +4,8 @@
  *
  * What you see depends on your rank:
  * - everyone: manual stock movements (see MANUAL_MOVEMENT_TYPES), crafts, rank changes, (de)activations
- * - Senior Doctor and up: also sales, cash deposits and withdrawals, and stocktakes
+ * - Senior Doctor and up: also sales and stocktakes
+ * - Managing Doctor and up: also cash deposits and withdrawals
  */
 
 declare(strict_types=1);
