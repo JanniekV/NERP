@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>PMO Stocklog</title>
+  <path d="M32 2 L58 10 V30 C58 46 46 56 32 62 C18 56 6 46 6 30 V10 Z" fill="#7a4a26"/>
+  <path d="M22 10h20v12h12v20H42v12H22V42H10V22h12z" transform="translate(14 12) scale(.56)" fill="#fbf5ea"/>
+</svg>
