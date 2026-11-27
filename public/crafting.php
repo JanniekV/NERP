@@ -126,5 +126,5 @@ view('header', ['pageTitle' => 'Crafting', 'user' => $user]);
 </section>
 
 <script type="application/json" id="recipes-data"><?= json_encode(array_values($recipes), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-<script src="<?= e(url('js/crafting.js')) ?>" defer></script>
+<script src="<?= e(asset('js/crafting.js')) ?>" defer></script>
 <?php view('footer'); ?>

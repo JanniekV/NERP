@@ -244,5 +244,5 @@ view('header', ['pageTitle' => 'Stocktake', 'user' => $user]);
     </form>
 <?php endif; ?>
 
-<script src="<?= e(url('js/stocktake.js')) ?>" defer></script>
+<script src="<?= e(asset('js/stocktake.js')) ?>" defer></script>
 <?php view('footer'); ?>

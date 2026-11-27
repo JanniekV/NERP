@@ -56,6 +56,16 @@ function url(string $path = ''): string
     return rtrim((string) config('base_url', ''), '/') . '/' . ltrim($path, '/');
 }
 
+/**
+ * URL of a CSS/JS file with its last change time attached (?v=...),
+ * so browsers load the new version right after an update instead of an old cached one.
+ */
+function asset(string $path): string
+{
+    $file = PUBLIC_PATH . '/' . ltrim($path, '/');
+    return url($path) . (is_file($file) ? '?v=' . filemtime($file) : '');
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . url($path));

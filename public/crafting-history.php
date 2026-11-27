@@ -54,5 +54,5 @@ view('header', ['pageTitle' => 'Crafting history', 'user' => $user]);
 </div>
 <p class="sl-muted sl-small">The latest 100 crafts.</p>
 
-<script src="<?= e(url('js/item-picker.js')) ?>" defer></script>
+<script src="<?= e(asset('js/item-picker.js')) ?>" defer></script>
 <?php view('footer'); ?>

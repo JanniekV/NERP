@@ -57,10 +57,76 @@ function visible_log_filters(array $user): array
 }
 
 /**
- * One page of log entries. Returns ['entries' => [...], 'has_more' => bool].
+ * Read the extra log filters from the query string (doctor, product, date from-to).
+ * Dates are whole days in the viewer's time zone (sent along by js/log-filter.js),
+ * turned into a UTC range because everything is stored in UTC.
+ * Returns ['doctor' => int, 'product' => int, 'from' => 'Y-m-d', 'to' => 'Y-m-d', 'tz' => string,
+ *          'from_utc' => ?string, 'to_utc' => ?string].
  */
-function log_entries(array $user, string $filter = '', int $page = 1): array
+function log_criteria(array $query): array
 {
+    $tz = (string) ($query['tz'] ?? '');
+    if (!in_array($tz, timezone_identifiers_list(), true)) {
+        $tz = 'UTC';
+    }
+    $zone = new DateTimeZone($tz);
+    $utc = new DateTimeZone('UTC');
+
+    $day = function (string $key) use ($query, $zone): ?DateTimeImmutable {
+        $raw = (string) ($query[$key] ?? '');
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $raw, $zone);
+        return ($date && $date->format('Y-m-d') === $raw) ? $date : null;
+    };
+    $from = $day('from');
+    $to = $day('to');
+    if ($from && $to && $from > $to) {
+        [$from, $to] = [$to, $from];
+    }
+
+    return [
+        'doctor'   => max(0, (int) ($query['doctor'] ?? 0)),
+        'product'  => max(0, (int) ($query['product'] ?? 0)),
+        'from'     => $from ? $from->format('Y-m-d') : '',
+        'to'       => $to ? $to->format('Y-m-d') : '',
+        'tz'       => $tz,
+        'from_utc' => $from ? $from->setTimezone($utc)->format('Y-m-d H:i:s') : null,
+        // up to (not including) midnight after the "to" day
+        'to_utc'   => $to ? $to->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s') : null,
+    ];
+}
+
+/** True when any of the extra filters is set. */
+function log_criteria_active(array $criteria): bool
+{
+    return $criteria['doctor'] > 0 || $criteria['product'] > 0 || $criteria['from'] !== '' || $criteria['to'] !== '';
+}
+
+/** Everyone who can appear in the log (also deactivated accounts), for the Doctor filter. */
+function log_doctors(): array
+{
+    return db()->query('SELECT id, ingame_name, is_active FROM users ORDER BY ingame_name')->fetchAll();
+}
+
+/** All products per category, for the Product filter. */
+function log_products(): array
+{
+    return db()->query(
+        'SELECT p.id, p.name, c.name AS category_name
+         FROM products p JOIN categories c ON c.id = p.category_id
+         ORDER BY c.id, p.name'
+    )->fetchAll();
+}
+
+/**
+ * One page of log entries. Returns ['entries' => [...], 'has_more' => bool].
+ * $criteria comes from log_criteria(); a product filter only shows stock movements
+ * (sales, crafts, stocktakes, ...) that contain that product.
+ */
+function log_entries(array $user, string $filter = '', int $page = 1, array $criteria = []): array
+{
+    $criteria += ['doctor' => 0, 'product' => 0, 'from_utc' => null, 'to_utc' => null];
+    $productId = (int) $criteria['product'];
+
     $filters = visible_log_filters($user);
     if (!array_key_exists($filter, $filters)) {
         $filter = '';
@@ -80,25 +146,32 @@ function log_entries(array $user, string $filter = '', int $page = 1): array
 
     if ($codes !== []) {
         $placeholders = implode(',', array_fill(0, count($codes), '?'));
-        $parts[] = "SELECT 'movement' AS kind, sm.id AS ref_id, sm.created_at, u.ingame_name AS actor
-                    FROM stock_movements sm
-                    JOIN movement_types mt ON mt.id = sm.movement_type_id
-                    JOIN users u ON u.id = sm.user_id
-                    WHERE mt.code IN ($placeholders)";
+        $sql = "SELECT 'movement' AS kind, sm.id AS ref_id, sm.created_at, u.ingame_name AS actor, u.id AS actor_id
+                FROM stock_movements sm
+                JOIN movement_types mt ON mt.id = sm.movement_type_id
+                JOIN users u ON u.id = sm.user_id
+                WHERE mt.code IN ($placeholders)";
         array_push($params, ...$codes);
+        if ($productId > 0) {
+            $sql .= ' AND EXISTS (SELECT 1 FROM stock_movement_items smi
+                                  WHERE smi.stock_movement_id = sm.id AND smi.product_id = ?)';
+            $params[] = $productId;
+        }
+        $parts[] = $sql;
     }
-    if (($filter === '' || $filter === 'cash') && can('view_cash', $user)) {
-        $parts[] = "SELECT 'withdrawal' AS kind, cw.id AS ref_id, cw.created_at, u.ingame_name AS actor
+    // Cash and user changes have no products, so they are left out when filtering on a product.
+    if ($productId === 0 && ($filter === '' || $filter === 'cash') && can('view_cash', $user)) {
+        $parts[] = "SELECT 'withdrawal' AS kind, cw.id AS ref_id, cw.created_at, u.ingame_name AS actor, u.id AS actor_id
                     FROM cash_withdrawals cw JOIN users u ON u.id = cw.user_id";
-        $parts[] = "SELECT 'deposit' AS kind, cd.id AS ref_id, cd.created_at, u.ingame_name AS actor
+        $parts[] = "SELECT 'deposit' AS kind, cd.id AS ref_id, cd.created_at, u.ingame_name AS actor, u.id AS actor_id
                     FROM cash_deposits cd JOIN users u ON u.id = cd.user_id";
     }
-    if ($filter === '' || $filter === 'users') {
-        $parts[] = "SELECT 'rank_change' AS kind, urc.id AS ref_id, urc.created_at, u.ingame_name AS actor
+    if ($productId === 0 && ($filter === '' || $filter === 'users')) {
+        $parts[] = "SELECT 'rank_change' AS kind, urc.id AS ref_id, urc.created_at, u.ingame_name AS actor, u.id AS actor_id
                     FROM user_rank_changes urc JOIN users u ON u.id = urc.changed_by";
-        $parts[] = "SELECT 'status_change' AS kind, usc.id AS ref_id, usc.created_at, u.ingame_name AS actor
+        $parts[] = "SELECT 'status_change' AS kind, usc.id AS ref_id, usc.created_at, u.ingame_name AS actor, u.id AS actor_id
                     FROM user_status_changes usc JOIN users u ON u.id = usc.changed_by";
-        $parts[] = "SELECT 'account_change' AS kind, uac.id AS ref_id, uac.created_at, u.ingame_name AS actor
+        $parts[] = "SELECT 'account_change' AS kind, uac.id AS ref_id, uac.created_at, u.ingame_name AS actor, u.id AS actor_id
                     FROM user_account_changes uac JOIN users u ON u.id = uac.changed_by";
     }
 
@@ -108,7 +181,22 @@ function log_entries(array $user, string $filter = '', int $page = 1): array
 
     $page = max(1, $page);
     $offset = ($page - 1) * LOG_PAGE_SIZE;
-    $sql = 'SELECT * FROM (' . implode(' UNION ALL ', $parts) . ') AS log
+    $where = [];
+    if ((int) $criteria['doctor'] > 0) {
+        $where[] = 'actor_id = ?';
+        $params[] = (int) $criteria['doctor'];
+    }
+    if ($criteria['from_utc'] !== null) {
+        $where[] = 'created_at >= ?';
+        $params[] = $criteria['from_utc'];
+    }
+    if ($criteria['to_utc'] !== null) {
+        $where[] = 'created_at < ?';
+        $params[] = $criteria['to_utc'];
+    }
+
+    $sql = 'SELECT * FROM (' . implode(' UNION ALL ', $parts) . ') AS log'
+         . ($where === [] ? '' : ' WHERE ' . implode(' AND ', $where)) . '
             ORDER BY created_at DESC, ref_id DESC
             LIMIT ' . (LOG_PAGE_SIZE + 1) . ' OFFSET ' . $offset;
 

@@ -190,5 +190,5 @@ view('header', ['pageTitle' => 'Stock movement', 'user' => $user]);
     </div>
 </section>
 
-<script src="<?= e(url('js/item-picker.js')) ?>" defer></script>
+<script src="<?= e(asset('js/item-picker.js')) ?>" defer></script>
 <?php view('footer'); ?>

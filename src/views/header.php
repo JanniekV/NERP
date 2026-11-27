@@ -32,12 +32,12 @@ $current = current_page();
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Source+Sans+3:wght@400;600;700&display=swap">
-    <link rel="stylesheet" href="<?= e(url('css/tokens.css')) ?>">
-    <link rel="stylesheet" href="<?= e(url('css/stocklog.css')) ?>">
-    <link rel="stylesheet" href="<?= e(url('css/app.css')) ?>">
-    <script src="<?= e(url('js/theme.js')) ?>" defer></script>
-    <script src="<?= e(url('js/time.js')) ?>" defer></script>
-    <script src="<?= e(url('js/countdown.js')) ?>" defer></script>
+    <link rel="stylesheet" href="<?= e(asset('css/tokens.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/stocklog.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+    <script src="<?= e(asset('js/theme.js')) ?>" defer></script>
+    <script src="<?= e(asset('js/time.js')) ?>" defer></script>
+    <script src="<?= e(asset('js/countdown.js')) ?>" defer></script>
 </head>
 <body>
 
