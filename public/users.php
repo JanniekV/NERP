@@ -3,7 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 
 $user = require_permission('create_users');
-$canManage = can('manage_users', $user);
+$canManage = can('manage_users', $user);         // change ranks: Managing Doctor+
+$canDeactivate = can('deactivate_users', $user);  // (de)activate: Medical Director+
 
 $formErrors = [];
 $newName = '';
@@ -67,9 +68,12 @@ view('header', ['pageTitle' => 'Users', 'user' => $user]);
             </thead>
             <tbody>
                 <?php foreach ($users as $row): ?>
-                    <?php $manageable = $canManage && can_manage_rank($user, (int) $row['rank_level']); ?>
+                    <?php
+                    $rankChangeable = $canManage && can_manage_rank($user, (int) $row['rank_level']);
+                    $deactivatable = can_deactivate_user($user, (int) $row['rank_level']);
+                    ?>
                     <tr>
-                        <td><?= e($row['ingame_name']) ?><?= (int) $row['id'] === (int) $user['id'] ? ' <span class="sl-muted">(you)</span>' : '' ?></td>
+                        <td><a href="<?= e(url('user.php?id=' . (int) $row['id'])) ?>"><?= e($row['ingame_name']) ?></a><?= (int) $row['id'] === (int) $user['id'] ? ' <span class="sl-muted">(you)</span>' : '' ?></td>
                         <td><?= e($row['rank_name']) ?></td>
                         <td>
                             <?php if ((int) $row['is_active']): ?>
@@ -81,8 +85,9 @@ view('header', ['pageTitle' => 'Users', 'user' => $user]);
                         <td class="sl-small"><?= time_tag($row['created_at']) ?></td>
                         <?php if ($canManage): ?>
                             <td>
-                                <?php if ($manageable): ?>
+                                <?php if ($rankChangeable || $deactivatable): ?>
                                     <div class="sl-row sl-row--tight">
+                                        <?php if ($rankChangeable): ?>
                                         <form method="post" class="sl-row sl-row--tight">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="change_rank">
@@ -95,6 +100,8 @@ view('header', ['pageTitle' => 'Users', 'user' => $user]);
                                             </select>
                                             <button class="sl-btn sl-btn--sm" type="submit">Change rank</button>
                                         </form>
+                                        <?php endif; ?>
+                                        <?php if ($deactivatable): ?>
                                         <form method="post"
                                               onsubmit="return confirm('<?= (int) $row['is_active'] ? 'Deactivate' : 'Reactivate' ?> <?= e(addslashes($row['ingame_name'])) ?>?');">
                                             <?= csrf_field() ?>
@@ -107,6 +114,7 @@ view('header', ['pageTitle' => 'Users', 'user' => $user]);
                                                 <button class="sl-btn sl-btn--sm" type="submit">Reactivate</button>
                                             <?php endif; ?>
                                         </form>
+                                        <?php endif; ?>
                                     </div>
                                 <?php else: ?>
                                     <span class="sl-muted sl-small">—</span>

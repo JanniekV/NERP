@@ -17,7 +17,7 @@ const NAV_ITEMS = [
     ['file' => 'crafting.php',       'label' => 'Crafting',       'permission' => 'craft', 'also' => ['crafting-history.php']],
     ['file' => 'cash.php',           'label' => 'Ledger',           'permission' => 'view_cash'],
     ['file' => 'log.php',            'label' => 'Log',            'permission' => 'view_log'],
-    ['file' => 'users.php',          'label' => 'Users',          'permission' => 'create_users'],
+    ['file' => 'users.php',          'label' => 'Users',          'permission' => 'create_users', 'also' => ['user.php']],
     ['file' => 'products.php',       'label' => 'Products',       'permission' => 'set_min_stock'],
 ];
 

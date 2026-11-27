@@ -51,6 +51,25 @@ function validate_new_password(string $password, string $confirmation): void
 }
 
 /**
+ * Trim and check an in-game name; it must be unique (except for the user being renamed).
+ */
+function clean_ingame_name(string $ingameName, int $exceptUserId = 0): string
+{
+    $ingameName = trim(preg_replace('/\s+/u', ' ', $ingameName) ?? '');
+    if (mb_strlen($ingameName) < 2 || mb_strlen($ingameName) > 100) {
+        throw new ValidationError('The in-game name must be between 2 and 100 characters.');
+    }
+
+    $exists = db()->prepare('SELECT 1 FROM users WHERE ingame_name = ? AND id <> ?');
+    $exists->execute([$ingameName, $exceptUserId]);
+    if ($exists->fetchColumn()) {
+        throw new ValidationError('There is already an account with this in-game name.');
+    }
+
+    return $ingameName;
+}
+
+/**
  * Create a new account. New accounts are always Doctor. Senior Doctor and up.
  */
 function create_user(array $actor, string $ingameName, string $password, string $confirmation): int
@@ -59,17 +78,8 @@ function create_user(array $actor, string $ingameName, string $password, string 
         throw new ValidationError('Your rank cannot create accounts.');
     }
 
-    $ingameName = trim($ingameName);
-    if (mb_strlen($ingameName) < 2 || mb_strlen($ingameName) > 100) {
-        throw new ValidationError('The in-game name must be between 2 and 100 characters.');
-    }
+    $ingameName = clean_ingame_name($ingameName);
     validate_new_password($password, $confirmation);
-
-    $exists = db()->prepare('SELECT 1 FROM users WHERE ingame_name = ?');
-    $exists->execute([$ingameName]);
-    if ($exists->fetchColumn()) {
-        throw new ValidationError('There is already an account with this in-game name.');
-    }
 
     $stmt = db()->prepare(
         'INSERT INTO users (ingame_name, password_hash, rank_id, created_by)
@@ -144,7 +154,7 @@ function change_user_rank(array $actor, int $targetId, int $newRankId): array
 }
 
 /**
- * Deactivate or reactivate. Managing Doctor and up, only people below you.
+ * Deactivate or reactivate. Medical Director and up, only people below you.
  * Logged in user_status_changes.
  */
 function set_user_active(array $actor, int $targetId, bool $active): string
@@ -155,7 +165,10 @@ function set_user_active(array $actor, int $targetId, bool $active): string
     try {
         $target = lock_user($targetId);
 
-        if (!can_manage_rank($actor, (int) $target['rank_level'])) {
+        if (!can('deactivate_users', $actor)) {
+            throw new ValidationError('Only the Medical Director and Medical Chief can (de)activate accounts.');
+        }
+        if (!can_deactivate_user($actor, (int) $target['rank_level'])) {
             throw new ValidationError('You can only (de)activate people with a lower rank than yours.');
         }
         if ((bool) $target['is_active'] === $active) {
@@ -175,6 +188,100 @@ function set_user_active(array $actor, int $targetId, bool $active): string
     }
 
     return $target['ingame_name'];
+}
+
+/**
+ * One user with rank, for the user page.
+ */
+function find_user(int $id): ?array
+{
+    $stmt = db()->prepare(
+        'SELECT u.id, u.ingame_name, u.is_active, u.created_at, u.rank_id,
+                r.name AS rank_name, r.level AS rank_level, c.ingame_name AS created_by_name
+         FROM users u
+         JOIN ranks r ON r.id = u.rank_id
+         LEFT JOIN users c ON c.id = u.created_by
+         WHERE u.id = ?'
+    );
+    $stmt->execute([$id]);
+    return $stmt->fetch() ?: null;
+}
+
+/**
+ * Rename a doctor. Managing Doctor and up, only people below you. Logged.
+ */
+function rename_user(array $actor, int $targetId, string $newName): array
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $target = lock_user($targetId);
+        if (!can_edit_user($actor, (int) $target['rank_level'])) {
+            throw new ValidationError('You can only rename people with a lower rank than yours.');
+        }
+
+        $newName = clean_ingame_name($newName, (int) $target['id']);
+        if ($newName === $target['ingame_name']) {
+            throw new ValidationError('This is already their name.');
+        }
+
+        $pdo->prepare('UPDATE users SET ingame_name = ? WHERE id = ?')->execute([$newName, $target['id']]);
+        $pdo->prepare(
+            "INSERT INTO user_account_changes (user_id, change_type, old_name, new_name, changed_by)
+             VALUES (?, 'rename', ?, ?, ?)"
+        )->execute([$target['id'], $target['ingame_name'], $newName, $actor['id']]);
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+
+    return ['old' => $target['ingame_name'], 'new' => $newName];
+}
+
+/**
+ * A random temporary password that is easy to read out loud (no 0/O, 1/l/I).
+ */
+function generate_temporary_password(int $length = 12): string
+{
+    $alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    $password = '';
+    for ($i = 0; $i < $length; $i++) {
+        $password .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+    }
+    return $password;
+}
+
+/**
+ * Give a doctor a new temporary password. Managing Doctor and up, only people below you.
+ * Returns the new password so it can be shown ONCE to the person who reset it. Logged.
+ */
+function reset_user_password(array $actor, int $targetId): array
+{
+    $password = generate_temporary_password();
+
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $target = lock_user($targetId);
+        if (!can_edit_user($actor, (int) $target['rank_level'])) {
+            throw new ValidationError('You can only reset the password of people with a lower rank than yours.');
+        }
+
+        $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+            ->execute([password_hash($password, PASSWORD_DEFAULT), $target['id']]);
+        $pdo->prepare(
+            "INSERT INTO user_account_changes (user_id, change_type, changed_by) VALUES (?, 'password_reset', ?)"
+        )->execute([$target['id'], $actor['id']]);
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+
+    return ['user' => $target['ingame_name'], 'password' => $password];
 }
 
 /**

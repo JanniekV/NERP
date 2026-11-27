@@ -97,6 +97,8 @@ function log_entries(array $user, string $filter = '', int $page = 1): array
                     FROM user_rank_changes urc JOIN users u ON u.id = urc.changed_by";
         $parts[] = "SELECT 'status_change' AS kind, usc.id AS ref_id, usc.created_at, u.ingame_name AS actor
                     FROM user_status_changes usc JOIN users u ON u.id = usc.changed_by";
+        $parts[] = "SELECT 'account_change' AS kind, uac.id AS ref_id, uac.created_at, u.ingame_name AS actor
+                    FROM user_account_changes uac JOIN users u ON u.id = uac.changed_by";
     }
 
     if ($parts === []) {
@@ -211,6 +213,19 @@ function add_log_details(array $rows): array
         }
     }
 
+    if (!empty($idsByKind['account_change'])) {
+        $ids = $idsByKind['account_change'];
+        $stmt = db()->prepare(
+            'SELECT uac.id, uac.change_type, uac.old_name, uac.new_name, u.ingame_name AS target
+             FROM user_account_changes uac JOIN users u ON u.id = uac.user_id
+             WHERE uac.id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'
+        );
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll() as $a) {
+            $details['account_change'][(int) $a['id']] = $a;
+        }
+    }
+
     foreach ($rows as &$row) {
         $row['detail'] = $details[$row['kind']][(int) $row['ref_id']] ?? null;
     }
@@ -239,6 +254,11 @@ function describe_log_entry(array $entry): array
                 'tone'    => 'brand',
                 'summary' => $d['target'] . ': ' . $d['old_rank'] . ' → ' . $d['new_rank'],
             ];
+
+        case 'account_change':
+            return $d['change_type'] === 'rename'
+                ? ['type' => 'Renamed', 'tone' => 'brand', 'summary' => $d['old_name'] . ' → ' . $d['new_name']]
+                : ['type' => 'Password reset', 'tone' => 'warning', 'summary' => $d['target']];
 
         case 'status_change':
             return [

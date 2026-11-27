@@ -92,8 +92,8 @@ function rename_civilian(array $actor, int $id, string $name): void
 
 function set_civilian_active(array $actor, int $id, bool $active): void
 {
-    if (!can('edit_civilians', $actor)) {
-        throw new ValidationError('Your rank cannot (de)activate civilians.');
+    if (!can('deactivate_civilians', $actor)) {
+        throw new ValidationError('Only the Medical Director and Medical Chief can (de)activate civilians.');
     }
     if (find_civilian($id) === null) {
         throw new ValidationError('This civilian does not exist.');

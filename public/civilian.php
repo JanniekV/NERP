@@ -3,7 +3,8 @@ declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
 
 $user = require_permission('create_civilians');
-$canEdit = can('edit_civilians', $user);
+$canEdit = can('edit_civilians', $user);              // rename: Managing Doctor+
+$canDeactivate = can('deactivate_civilians', $user);  // (de)activate: Medical Director+
 
 $id = (int) ($_GET['id'] ?? 0);
 $civilian = find_civilian($id);
@@ -63,7 +64,7 @@ view('header', ['pageTitle' => $civilian['name'], 'user' => $user]);
             <?php foreach ($duplicates as $d): ?>
                 <a href="<?= e(url('civilian.php?id=' . (int) $d['id'])) ?>">#<?= (int) $d['id'] ?></a><?= (int) $d['is_active'] ? '' : ' (deactivated)' ?>
             <?php endforeach; ?>
-            — if it is the same person, a Managing Doctor can deactivate the double.
+            — if it is the same person, a Medical Director or Medical Chief can deactivate the double.
         </p>
     </div></div>
 <?php endif; ?>
@@ -110,8 +111,9 @@ view('header', ['pageTitle' => $civilian['name'], 'user' => $user]);
             <p class="sl-small sl-muted">Added by <?= e($civilian['created_by_name']) ?> on <?= time_tag($civilian['created_at']) ?></p>
         </div>
 
-        <?php if ($canEdit): ?>
+        <?php if ($canEdit || $canDeactivate): ?>
             <div class="sl-card sl-stack">
+                <?php if ($canEdit): ?>
                 <form method="post" class="sl-stack">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="rename">
@@ -121,7 +123,9 @@ view('header', ['pageTitle' => $civilian['name'], 'user' => $user]);
                     </div>
                     <button class="sl-btn" type="submit">Save name</button>
                 </form>
-                <hr class="sl-rule">
+                <?php endif; ?>
+                <?php if ($canEdit && $canDeactivate): ?><hr class="sl-rule"><?php endif; ?>
+                <?php if ($canDeactivate): ?>
                 <form method="post" onsubmit="return confirm('<?= (int) $civilian['is_active'] ? 'Deactivate' : 'Reactivate' ?> this civilian?');">
                     <?= csrf_field() ?>
                     <?php if ((int) $civilian['is_active']): ?>
@@ -133,6 +137,7 @@ view('header', ['pageTitle' => $civilian['name'], 'user' => $user]);
                         <button class="sl-btn" type="submit">Reactivate civilian</button>
                     <?php endif; ?>
                 </form>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </aside>

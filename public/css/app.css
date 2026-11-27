@@ -46,6 +46,13 @@
 [data-theme="dark"] .sl-select,
 [data-theme="dark"] .sl-textarea { background: var(--surface-100); }
 
+/* A temporary password shown once after a reset */
+.sl-temp-password {
+  display: inline-block; margin: var(--space-1) 0; padding: var(--space-1) var(--space-3);
+  font-size: 20px; letter-spacing: .08em; background: var(--surface-200); color: var(--ink);
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); user-select: all;
+}
+
 /* Page layouts */
 .sl-page-grid {
   display: grid;

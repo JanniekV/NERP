@@ -33,7 +33,8 @@ const PERMISSIONS = [
     'view_stocktake_history' => RANK_SENIOR_DOCTOR,
 
     // Managing Doctor and up
-    'manage_users'           => RANK_MANAGING_DOCTOR, // change rank, (de)activate
+    'manage_users'           => RANK_MANAGING_DOCTOR, // change rank
+    'edit_users'             => RANK_MANAGING_DOCTOR, // rename, reset password
     'edit_civilians'         => RANK_MANAGING_DOCTOR,
     'set_min_stock'          => RANK_MANAGING_DOCTOR,
     'withdraw_cash'          => RANK_MANAGING_DOCTOR,
@@ -42,6 +43,8 @@ const PERMISSIONS = [
 
     // Medical Director and up
     'set_prices'             => RANK_MEDICAL_DIRECTOR,
+    'deactivate_users'       => RANK_MEDICAL_DIRECTOR, // (re)activate accounts below you
+    'deactivate_civilians'   => RANK_MEDICAL_DIRECTOR, // (re)activate civilians
 ];
 
 /**
@@ -75,6 +78,24 @@ function can_manage_rank(array $actor, int $targetLevel, ?int $newLevel = null):
     }
 
     return $newLevel === null || $newLevel < $actorLevel;
+}
+
+/**
+ * May $actor rename or reset the password of someone at $targetLevel?
+ * Managing Doctor and up, and only people below you.
+ */
+function can_edit_user(array $actor, int $targetLevel): bool
+{
+    return can('edit_users', $actor) && $targetLevel < (int) $actor['rank_level'];
+}
+
+/**
+ * May $actor (de)activate the account of someone at $targetLevel?
+ * Medical Director and up, and only people below you.
+ */
+function can_deactivate_user(array $actor, int $targetLevel): bool
+{
+    return can('deactivate_users', $actor) && $targetLevel < (int) $actor['rank_level'];
 }
 
 /**
