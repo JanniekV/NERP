@@ -119,6 +119,7 @@ view('header', ['pageTitle' => 'New sale', 'user' => $user]);
                                             data-name="<?= e($p['name']) ?>"
                                             data-stock="<?= (int) $p['stock'] ?>"
                                             data-max="<?= (int) $p['max_per_sale'] ?>"
+                                            data-group="<?= e($p['group_name'] ?? '') ?>"
                                             data-price="<?= $noPrice ? '' : e($p['price']) ?>"
                                             data-warning="<?= e($waitText) ?>"
                                             <?= $noPrice || $notAllowed ? 'disabled' : '' ?>
@@ -128,6 +129,9 @@ view('header', ['pageTitle' => 'New sale', 'user' => $user]);
                                         <span class="sl-tile__meta">
                                             <?= $noPrice ? 'No price set' : e(money($p['price'])) ?> · <?= (int) $p['stock'] ?> on hand
                                         </span>
+                                        <?php if ($p['group_name'] !== null): ?>
+                                            <span class="sl-tile__meta">Shared limit with <?= e(implode(', ', array_diff(group_member_names($products, (int) $p['purchase_group_id']), [$p['name']]))) ?></span>
+                                        <?php endif; ?>
                                         <?php if ($notAllowed): ?>
                                             <span class="sl-tile__lock"><?= e(product_rank_message($p)) ?></span>
                                         <?php elseif ($waitUntil): ?>
@@ -160,7 +164,8 @@ view('header', ['pageTitle' => 'New sale', 'user' => $user]);
                                 </label>
                                 <input class="sl-input sl-amount__qty" id="qty-<?= (int) $productId ?>" name="quantity[]"
                                        type="number" min="1" max="<?= (int) $p['max_per_sale'] ?>" step="1" value="<?= e($quantity) ?>"
-                                       data-price="<?= e($p['price']) ?>" required>
+                                       data-price="<?= e($p['price']) ?>" data-group="<?= e($p['group_name'] ?? '') ?>"
+                                       data-group-max="<?= (int) $p['max_per_sale'] ?>" required>
                                 <span class="sl-amount__total" data-line-total></span>
                                 <button class="sl-btn sl-btn--ghost sl-btn--sm" type="button" data-remove aria-label="Remove <?= e($p['name']) ?>">Remove</button>
                                 <?php if ($waitUntil): ?>
@@ -181,9 +186,13 @@ view('header', ['pageTitle' => 'New sale', 'user' => $user]);
                     </template>
                 </div>
 
+                <div class="sl-alert sl-alert--danger" role="alert" data-group-alert hidden>
+                    <div><p class="sl-alert__title">Too many in one sale</p><p class="sl-alert__body" data-group-alert-text></p></div>
+                </div>
+
                 <div class="sl-sale-footer">
                     <p class="sl-sale-total">Total <span data-total>$0.00</span></p>
-                    <button class="sl-btn sl-btn--primary" type="submit">Save sale</button>
+                    <button class="sl-btn sl-btn--primary" type="submit" data-save>Save sale</button>
                 </div>
             </form>
     </div>

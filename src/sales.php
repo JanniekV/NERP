@@ -125,12 +125,14 @@ function sellable_products(): array
     return db()->query(
         'SELECT p.id, p.name, p.price, ps.quantity AS stock,
                 pl.name AS limit_name, pl.wait_hours, pl.max_per_sale,
-                mr.level AS min_rank_level, mr.name AS min_rank_name
+                mr.level AS min_rank_level, mr.name AS min_rank_name,
+                p.purchase_group_id, pg.name AS group_name
          FROM products p
          JOIN categories c ON c.id = p.category_id AND c.is_sellable = 1
          JOIN product_stock ps ON ps.product_id = p.id
          JOIN purchase_limits pl ON pl.id = p.purchase_limit_id
          LEFT JOIN ranks mr ON mr.id = p.min_rank_id
+         LEFT JOIN purchase_groups pg ON pg.id = p.purchase_group_id
          ORDER BY pl.wait_hours, p.name'
     )->fetchAll();
 }
@@ -159,6 +161,7 @@ function last_purchase_per_product(int $civilianId): array
 
 /**
  * Per product: when the civilian may buy it again, only for products still in their wait time.
+ * Products in the same purchase group share one wait time: buying one starts it for all of them.
  * [product_id => DateTimeImmutable (UTC)]
  */
 function waiting_products(int $civilianId, array $products): array
@@ -167,8 +170,23 @@ function waiting_products(int $civilianId, array $products): array
     $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $waiting = [];
 
+    // Latest purchase per group, over ALL products in that group.
+    $groupOf = [];
+    foreach (db()->query('SELECT id, purchase_group_id FROM products WHERE purchase_group_id IS NOT NULL') as $row) {
+        $groupOf[(int) $row['id']] = (int) $row['purchase_group_id'];
+    }
+    $lastPerGroup = [];
+    foreach ($lastPurchases as $productId => $at) {
+        if (isset($groupOf[$productId])) {
+            $group = $groupOf[$productId];
+            $lastPerGroup[$group] = max($lastPerGroup[$group] ?? '', $at);
+        }
+    }
+
     foreach ($products as $p) {
-        $last = $lastPurchases[(int) $p['id']] ?? null;
+        $last = isset($groupOf[(int) $p['id']])
+            ? ($lastPerGroup[$groupOf[(int) $p['id']]] ?? null)
+            : ($lastPurchases[(int) $p['id']] ?? null);
         if ($last === null) {
             continue;
         }
@@ -180,6 +198,20 @@ function waiting_products(int $civilianId, array $products): array
     }
 
     return $waiting;
+}
+
+/**
+ * Names of the products in a purchase group, e.g. ['Mint salts', 'Strawberry salts'].
+ */
+function group_member_names(array $products, int $groupId): array
+{
+    $names = [];
+    foreach ($products as $p) {
+        if ((int) ($p['purchase_group_id'] ?? 0) === $groupId) {
+            $names[] = $p['name'];
+        }
+    }
+    return $names;
 }
 
 /**
@@ -257,9 +289,29 @@ function create_sale(array $actor, int $civilianId, array $lines): array
         $total += $quantity * (float) $product['price'];
     }
 
+    // Products in one purchase group share the max per sale (e.g. Salts: together at most 2).
+    $perGroup = [];
+    foreach ($lines as $productId => $quantity) {
+        $groupId = $products[$productId]['purchase_group_id'];
+        if ($groupId !== null) {
+            $perGroup[(int) $groupId]['quantity'] = ($perGroup[(int) $groupId]['quantity'] ?? 0) + $quantity;
+            $perGroup[(int) $groupId]['product'] = $products[$productId];
+        }
+    }
+    foreach ($perGroup as $group) {
+        if ($group['quantity'] > (int) $group['product']['max_per_sale']) {
+            throw new ValidationError($group['product']['group_name'] . ': at most ' . $group['product']['max_per_sale']
+                . ' together per sale (' . implode(' + ', group_member_names($products, (int) $group['product']['purchase_group_id'])) . ').');
+        }
+    }
+
     // Wait times are a warning only: collect them for the message.
     $waiting = waiting_products($civilianId, array_intersect_key($products, $lines));
-    $warnings = array_map(fn (int $id): string => $products[$id]['name'], array_keys($waiting));
+    $warnings = array_map(
+        fn (int $id): string => $products[$id]['name']
+            . ($products[$id]['group_name'] !== null ? ' (' . $products[$id]['group_name'] . ' share one wait time)' : ''),
+        array_keys($waiting)
+    );
 
     $pdo = db();
     $pdo->beginTransaction();

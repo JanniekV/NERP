@@ -31,6 +31,27 @@
         total += price * qty;
       });
       totalEl.textContent = money(total);
+      checkGroups();
+    }
+
+    // Products in one purchase group (e.g. Salts) may together not go over their max per sale.
+    var groupAlert = form.querySelector('[data-group-alert]');
+    var groupAlertText = form.querySelector('[data-group-alert-text]');
+    var saveButton = form.querySelector('[data-save]');
+    function checkGroups() {
+      if (!groupAlert) { return; }
+      var groups = {};
+      amounts.querySelectorAll('.sl-amount__qty[data-group]').forEach(function (input) {
+        var name = input.dataset.group;
+        if (!name) { return; }
+        groups[name] = groups[name] || { total: 0, max: parseInt(input.dataset.groupMax, 10) || 0 };
+        groups[name].total += parseInt(input.value, 10) || 0;
+      });
+      var problems = Object.keys(groups).filter(function (name) { return groups[name].total > groups[name].max; })
+        .map(function (name) { return name + ': at most ' + groups[name].max + ' together per sale (now ' + groups[name].total + ').'; });
+      groupAlert.hidden = problems.length === 0;
+      groupAlertText.textContent = problems.join(' ');
+      if (saveButton) { saveButton.disabled = problems.length > 0; }
     }
 
     function addRow(tile) {
@@ -49,6 +70,7 @@
       input.id = 'qty-' + id;
       row.querySelector('label').setAttribute('for', input.id);
       if (tile.dataset.max) { input.max = tile.dataset.max; }
+      if (tile.dataset.group) { input.dataset.group = tile.dataset.group; input.dataset.groupMax = tile.dataset.max; }
       if (tile.dataset.price) { input.dataset.price = tile.dataset.price; }
 
       var warning = row.querySelector('[data-warning]');

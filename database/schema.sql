@@ -111,6 +111,15 @@ CREATE TABLE purchase_limits (
     CONSTRAINT chk_purchase_limits_max CHECK (max_per_sale > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Products in the same group share their wait time and their max per sale
+-- (e.g. Strawberry salts + Mint salts: together max 2 per sale, one wait time).
+CREATE TABLE purchase_groups (
+    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50)      NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_purchase_groups_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE products (
     id                INT UNSIGNED     NOT NULL AUTO_INCREMENT,
     category_id       TINYINT UNSIGNED NOT NULL,
@@ -119,10 +128,12 @@ CREATE TABLE products (
     purchase_limit_id TINYINT UNSIGNED NULL,      -- Sellables only
     min_stock         INT UNSIGNED     NOT NULL DEFAULT 0,
     min_rank_id       TINYINT UNSIGNED NULL,      -- lowest rank that may craft and sell it (NULL = everyone allowed)
+    purchase_group_id TINYINT UNSIGNED NULL,      -- shares wait time and max per sale with its group
     PRIMARY KEY (id),
     UNIQUE KEY uq_products_name (name),
     CONSTRAINT fk_products_category       FOREIGN KEY (category_id)       REFERENCES categories (id),
     CONSTRAINT fk_products_min_rank       FOREIGN KEY (min_rank_id)       REFERENCES ranks (id),
+    CONSTRAINT fk_products_purchase_group FOREIGN KEY (purchase_group_id) REFERENCES purchase_groups (id),
     CONSTRAINT fk_products_purchase_limit FOREIGN KEY (purchase_limit_id) REFERENCES purchase_limits (id),
     CONSTRAINT chk_products_price CHECK (price IS NULL OR price >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

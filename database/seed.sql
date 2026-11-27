@@ -404,6 +404,13 @@ UPDATE products SET price = 25 WHERE name = 'Strawberry salts';
 UPDATE products SET price = 15 WHERE name = 'Tourniquet';
 
 -- ------------------------------------------------------------
+-- PURCHASE GROUPS: products in one group share the wait time and the max per sale
+-- ------------------------------------------------------------
+INSERT INTO purchase_groups (name) VALUES ('Salts');
+UPDATE products SET purchase_group_id = (SELECT id FROM purchase_groups WHERE name = 'Salts')
+WHERE name IN ('Strawberry salts', 'Mint salts');
+
+-- ------------------------------------------------------------
 -- RESTRICTED PRODUCTS: only this rank and up may craft and sell them
 -- ------------------------------------------------------------
 UPDATE products SET min_rank_id = (SELECT id FROM ranks WHERE name = 'Managing Doctor') WHERE name = 'Condoms';
