@@ -118,7 +118,9 @@ function log_products(): array
 }
 
 /**
- * One page of log entries. Returns ['entries' => [...], 'has_more' => bool].
+ * One page of log entries.
+ * Returns ['entries' => [...], 'page' => int, 'pages' => int, 'total' => int, 'has_more' => bool].
+ * A page past the end shows the last page.
  * $criteria comes from log_criteria(); a product filter only shows stock movements
  * (sales, crafts, stocktakes, ...) that contain that product.
  */
@@ -176,11 +178,9 @@ function log_entries(array $user, string $filter = '', int $page = 1, array $cri
     }
 
     if ($parts === []) {
-        return ['entries' => [], 'has_more' => false];
+        return ['entries' => [], 'page' => 1, 'pages' => 1, 'total' => 0, 'has_more' => false];
     }
 
-    $page = max(1, $page);
-    $offset = ($page - 1) * LOG_PAGE_SIZE;
     $where = [];
     if ((int) $criteria['doctor'] > 0) {
         $where[] = 'actor_id = ?';
@@ -195,19 +195,52 @@ function log_entries(array $user, string $filter = '', int $page = 1, array $cri
         $params[] = $criteria['to_utc'];
     }
 
-    $sql = 'SELECT * FROM (' . implode(' UNION ALL ', $parts) . ') AS log'
-         . ($where === [] ? '' : ' WHERE ' . implode(' AND ', $where)) . '
-            ORDER BY created_at DESC, ref_id DESC
-            LIMIT ' . (LOG_PAGE_SIZE + 1) . ' OFFSET ' . $offset;
+    $from = ' FROM (' . implode(' UNION ALL ', $parts) . ') AS log'
+          . ($where === [] ? '' : ' WHERE ' . implode(' AND ', $where));
 
-    $stmt = db()->prepare($sql);
+    // Count first, so we know how many pages there are.
+    $stmt = db()->prepare('SELECT COUNT(*)' . $from);
+    $stmt->execute($params);
+    $total = (int) $stmt->fetchColumn();
+    $pages = max(1, (int) ceil($total / LOG_PAGE_SIZE));
+    $page = min(max(1, $page), $pages);
+
+    $stmt = db()->prepare('SELECT *' . $from . '
+        ORDER BY created_at DESC, ref_id DESC
+        LIMIT ' . LOG_PAGE_SIZE . ' OFFSET ' . (($page - 1) * LOG_PAGE_SIZE));
     $stmt->execute($params);
     $rows = $stmt->fetchAll();
 
-    $hasMore = count($rows) > LOG_PAGE_SIZE;
-    $rows = array_slice($rows, 0, LOG_PAGE_SIZE);
+    return [
+        'entries'  => add_log_details($rows),
+        'page'     => $page,
+        'pages'    => $pages,
+        'total'    => $total,
+        'has_more' => $page < $pages,
+    ];
+}
 
-    return ['entries' => add_log_details($rows), 'has_more' => $hasMore];
+/**
+ * Page numbers to show in the pager, webshop style: always the first and last page,
+ * plus 2 pages around the current one. null = a gap (shown as "…").
+ * Example for page 7 of 20: [1, null, 5, 6, 7, 8, 9, null, 20]
+ */
+function pager_pages(int $page, int $pages, int $around = 2): array
+{
+    $list = [];
+    $previous = 0;
+    for ($i = 1; $i <= $pages; $i++) {
+        if ($i === 1 || $i === $pages || abs($i - $page) <= $around) {
+            if ($previous > 0 && $i - $previous === 2) {
+                $list[] = $previous + 1;   // a gap of one page: just show that page
+            } elseif ($previous > 0 && $i - $previous > 2) {
+                $list[] = null;
+            }
+            $list[] = $i;
+            $previous = $i;
+        }
+    }
+    return $list;
 }
 
 /**

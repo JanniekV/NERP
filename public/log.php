@@ -165,16 +165,36 @@ if ($criteria['from'] !== '' || $criteria['to'] !== '') {
     </table>
 </div>
 
-<?php if ($page > 1 || $result['has_more']): ?>
+<?php if ($result['pages'] > 1): ?>
+    <?php $page = $result['page']; $pages = $result['pages']; ?>
     <nav class="sl-pager" aria-label="Log pages">
         <?php if ($page > 1): ?>
-            <a class="sl-btn sl-btn--sm" href="<?= e(log_page_url($filter, $page - 1, $criteria)) ?>">Newer</a>
+            <a class="sl-pager__link" href="<?= e(log_page_url($filter, $page - 1, $criteria)) ?>" rel="prev">‹ Newer</a>
+        <?php else: ?>
+            <span class="sl-pager__link sl-pager__link--off" aria-hidden="true">‹ Newer</span>
         <?php endif; ?>
-        <span class="sl-muted sl-small">Page <?= $page ?></span>
-        <?php if ($result['has_more']): ?>
-            <a class="sl-btn sl-btn--sm" href="<?= e(log_page_url($filter, $page + 1, $criteria)) ?>">Older</a>
+
+        <?php foreach (pager_pages($page, $pages) as $n): ?>
+            <?php if ($n === null): ?>
+                <span class="sl-pager__gap" aria-hidden="true">…</span>
+            <?php elseif ($n === $page): ?>
+                <span class="sl-pager__link sl-pager__link--current" aria-current="page"><?= $n ?></span>
+            <?php else: ?>
+                <a class="sl-pager__link" href="<?= e(log_page_url($filter, $n, $criteria)) ?>" aria-label="Page <?= $n ?>"><?= $n ?></a>
+            <?php endif; ?>
+        <?php endforeach; ?>
+
+        <?php if ($page < $pages): ?>
+            <a class="sl-pager__link" href="<?= e(log_page_url($filter, $page + 1, $criteria)) ?>" rel="next">Older ›</a>
+        <?php else: ?>
+            <span class="sl-pager__link sl-pager__link--off" aria-hidden="true">Older ›</span>
         <?php endif; ?>
     </nav>
+<?php endif; ?>
+<?php if ($result['total'] > 0): ?>
+    <p class="sl-small sl-muted sl-pager__info">
+        <?= ($result['page'] - 1) * LOG_PAGE_SIZE + 1 ?>–<?= min($result['page'] * LOG_PAGE_SIZE, $result['total']) ?> of <?= $result['total'] ?> entries
+    </p>
 <?php endif; ?>
 <script src="<?= e(asset('js/log-filter.js')) ?>" defer></script>
 <?php view('footer'); ?>

@@ -203,7 +203,17 @@
 .sl-log__time { white-space: nowrap; }
 .sl-log__details summary { cursor: pointer; }
 .sl-log__items { margin: var(--space-2) 0 0; padding-left: var(--space-4); font-size: 14px; line-height: 22px; }
-.sl-pager { display: flex; justify-content: center; align-items: center; gap: var(--space-4); margin-top: var(--space-4); }
+.sl-pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
+.sl-pager__link {
+  min-width: 40px; padding: var(--space-1) var(--space-3); text-align: center;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface-200); color: var(--ink); font-weight: 600; text-decoration: none;
+}
+a.sl-pager__link:hover { border-color: var(--brand); color: var(--ink); }
+.sl-pager__link--current { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.sl-pager__link--off { opacity: .45; }
+.sl-pager__gap { padding: 0 var(--space-1); color: var(--ink-muted); }
+.sl-pager__info { text-align: center; margin-top: var(--space-2); }
 
 /* Crafting */
 .sl-craft { display: flex; flex-direction: column; gap: var(--space-4); }
