@@ -5,6 +5,8 @@
  * - Senior Doctor+ starts, completes and cancels. One stocktake at a time.
  * - Starting saves the stock of every product at that moment (quantity_at_start).
  * - An empty count means "unchanged".
+ * - While counting, the typed numbers are saved as a draft in stocktake_items.counted_quantity
+ *   (NULL = not filled in yet), so you can leave the page and continue later.
  * - On completion only the DIFFERENCE (counted - at start) is added to the current stock,
  *   so anything a colleague booked during the count is not lost.
  * - Status is derived: completed = stock_movement_id set, cancelled = cancelled_at set.
@@ -152,6 +154,45 @@ function stocktake_differences(array $items, array $counts): array
     return $differences;
 }
 
+/**
+ * Save the counts typed so far as a draft, so they are still there when you come back.
+ * Only the posted products change. Empty = not filled in yet (NULL). Invalid numbers are skipped;
+ * the Review step reports those.
+ */
+function save_stocktake_draft(array $actor, int $stocktakeId, array $posted): void
+{
+    if (!can('stocktake', $actor)) {
+        throw new ValidationError('Your rank cannot do stocktakes.');
+    }
+    require_running_stocktake_of($actor, $stocktakeId);
+
+    $save = db()->prepare(
+        'UPDATE stocktake_items SET counted_quantity = ? WHERE stocktake_id = ? AND product_id = ?'
+    );
+    foreach ($posted as $productId => $raw) {
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            $save->execute([null, $stocktakeId, (int) $productId]);
+        } elseif (ctype_digit($raw) && (int) $raw <= MAX_COUNT) {
+            $save->execute([(int) $raw, $stocktakeId, (int) $productId]);
+        }
+    }
+}
+
+/**
+ * The saved draft as [product_id => string], for filling in the count screen.
+ */
+function stocktake_draft_counts(array $items): array
+{
+    $draft = [];
+    foreach ($items as $item) {
+        if ($item['counted_quantity'] !== null) {
+            $draft[(int) $item['product_id']] = (string) $item['counted_quantity'];
+        }
+    }
+    return $draft;
+}
+
 function require_running_stocktake_of(array $actor, int $stocktakeId): array
 {
     $stocktake = find_stocktake($stocktakeId);
@@ -245,7 +286,8 @@ function list_stocktakes(int $limit = 100): array
                 su.ingame_name AS started_by_name, cu.ingame_name AS cancelled_by_name,
                 sm.created_at AS finished_at,
                 (SELECT COUNT(*) FROM stocktake_items sti
-                 WHERE sti.stocktake_id = st.id AND sti.counted_quantity IS NOT NULL
+                 WHERE sti.stocktake_id = st.id AND st.stock_movement_id IS NOT NULL
+                   AND sti.counted_quantity IS NOT NULL
                    AND sti.counted_quantity <> sti.quantity_at_start) AS differences
          FROM stocktakes st
          JOIN users su ON su.id = st.started_by

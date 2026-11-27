@@ -283,3 +283,4 @@
   .sl-container { padding: var(--space-4); }
   .sl-nav { padding: var(--space-3) var(--space-4); gap: var(--space-3); }
 }
+.sl-save-status { margin-left: auto; }

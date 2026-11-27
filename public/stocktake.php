@@ -29,12 +29,13 @@ if (is_post()) {
                 redirect('stock.php');
 
             case 'review':
-                require_running_stocktake_of($user, $stocktakeId);
+                save_stocktake_draft($user, $stocktakeId, $posted);
                 parse_counts(stocktake_items($stocktakeId), $posted); // only validates
                 $screen = 'review';
                 break;
 
             case 'back':
+                save_stocktake_draft($user, $stocktakeId, $posted);
                 $screen = 'count';
                 break;
 
@@ -56,6 +57,11 @@ if (is_post()) {
 $running = running_stocktake();
 $isMine = $running !== null && (int) $running['started_by'] === (int) $user['id'];
 $items = $isMine ? stocktake_items((int) $running['id']) : [];
+
+// Coming back to a running stocktake: fill in the counts saved so far.
+if ($isMine && !is_post()) {
+    $posted = stocktake_draft_counts($items);
+}
 
 $differences = [];
 if ($isMine && $screen === 'review') {
@@ -115,7 +121,7 @@ view('header', ['pageTitle' => 'Stocktake', 'user' => $user]);
     </form>
 
 <?php else: ?>
-    <form method="post" class="sl-stack" data-stocktake>
+    <form method="post" class="sl-stack" data-stocktake data-save-url="<?= e(url('stocktake-save.php')) ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="stocktake_id" value="<?= (int) $running['id'] ?>">
 
@@ -124,6 +130,7 @@ view('header', ['pageTitle' => 'Stocktake', 'user' => $user]);
             <p class="sl-muted">
                 Started <?= time_tag($running['started_at']) ?>. Fill in what is in storage now.
                 Leave a field empty, or press <strong>Unchanged</strong>, when the number in the database is right.
+                Your counts are saved as you type, so you can leave this page and continue later.
             </p>
 
             <?php foreach ($groups as $category => $rows): ?>
@@ -172,6 +179,7 @@ view('header', ['pageTitle' => 'Stocktake', 'user' => $user]);
 
             <div class="sl-row sl-sticky-actions">
                 <button class="sl-btn sl-btn--ghost" type="submit" form="cancel-stocktake">Cancel stocktake</button>
+                <span class="sl-small sl-muted sl-save-status" data-save-status aria-live="polite"></span>
                 <button class="sl-btn sl-btn--primary" type="submit" name="action" value="review">Review differences</button>
             </div>
 
