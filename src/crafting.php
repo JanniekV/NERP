@@ -22,7 +22,7 @@ function crafting_recipes(): array
     $recipes = [];
 
     $rows = db()->query(
-        'SELECT r.product_id, r.yield, p.name, c.id AS category_id, c.name AS category_name, ps.quantity AS stock,
+        'SELECT r.product_id, r.yield, p.name, p.max_stock, c.id AS category_id, c.name AS category_name, ps.quantity AS stock,
                 mr.level AS min_rank_level, mr.name AS min_rank_name
          FROM recipes r
          JOIN products p ON p.id = r.product_id
@@ -38,6 +38,7 @@ function crafting_recipes(): array
             'yield'         => (int) $row['yield'],
             'category_name' => $row['category_name'],
             'stock'         => (int) $row['stock'],
+            'max_stock'     => $row['max_stock'] === null ? null : (int) $row['max_stock'],
             'min_rank_level' => $row['min_rank_level'] === null ? null : (int) $row['min_rank_level'],
             'min_rank_name'  => $row['min_rank_name'],
             'ingredients'   => [],
@@ -130,7 +131,13 @@ function craft_item(array $actor, int $productId, string $rawQuantity): array
         throw $e;
     }
 
-    return ['name' => $recipe['name'], 'crafts' => $plan['crafts'], 'produced' => $plan['produced']];
+    return [
+        'name'      => $recipe['name'],
+        'crafts'    => $plan['crafts'],
+        'produced'  => $plan['produced'],
+        'stock'     => $recipe['stock'] + $plan['produced'],   // stock of the item right after crafting
+        'max_stock' => $recipe['max_stock'],
+    ];
 }
 
 /**

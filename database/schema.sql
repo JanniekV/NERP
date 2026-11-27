@@ -127,6 +127,7 @@ CREATE TABLE products (
     price             DECIMAL(10,2)    NULL,      -- Sellables only, set by Medical Director+
     purchase_limit_id TINYINT UNSIGNED NULL,      -- Sellables only
     min_stock         INT UNSIGNED     NOT NULL DEFAULT 0,
+    max_stock         INT UNSIGNED     NULL,      -- NULL = no maximum; crafting warns above it
     min_rank_id       TINYINT UNSIGNED NULL,      -- lowest rank that may craft and sell it (NULL = everyone allowed)
     purchase_group_id TINYINT UNSIGNED NULL,      -- shares wait time and max per sale with its group
     PRIMARY KEY (id),

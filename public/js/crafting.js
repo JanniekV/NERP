@@ -17,6 +17,8 @@
   var alertBox = form.querySelector('[data-short-alert]');
   var alertText = form.querySelector('[data-short-text]');
   var submit = form.querySelector('[data-submit]');
+  var maxBox = form.querySelector('[data-max-alert]');
+  var maxText = form.querySelector('[data-max-text]');
 
   function cell(text, className) {
     var td = document.createElement('td');
@@ -62,6 +64,15 @@
       }
       tbody.appendChild(tr);
     });
+
+    // Only a warning: crafting above the maximum is allowed.
+    var after = recipe.stock + produced;
+    var over = valid && recipe.max_stock !== null && after > recipe.max_stock;
+    maxBox.hidden = !over;
+    if (over) {
+      maxText.textContent = 'After this craft there will be ' + after + ' ' + recipe.name
+        + ' in stock; the maximum is ' + recipe.max_stock + '. You can still craft it.';
+    }
 
     alertBox.hidden = shortList.length === 0;
     alertText.textContent = shortList.join('. ') + (shortList.length ? '. Craft and log is blocked.' : '');

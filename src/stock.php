@@ -32,7 +32,7 @@ const MAX_NOTE_LENGTH   = 255;
 function products_with_stock(): array
 {
     return db()->query(
-        'SELECT p.id, p.name, p.price, p.min_stock, p.purchase_limit_id,
+        'SELECT p.id, p.name, p.price, p.min_stock, p.max_stock, p.purchase_limit_id,
                 c.id AS category_id, c.name AS category_name, c.is_sellable,
                 ps.quantity AS stock
          FROM products p
@@ -55,10 +55,14 @@ function group_by_category(array $products): array
 }
 
 /**
- * 'none' (no minimum set), 'ok', 'low' (below minimum) or 'critical' (below 50% of minimum).
+ * 'none' (no minimum set), 'ok', 'low' (below minimum), 'critical' (below 50% of minimum)
+ * or 'over' (above the maximum; only when a maximum is passed in).
  */
-function stock_status(int $stock, int $minStock): string
+function stock_status(int $stock, int $minStock, ?int $maxStock = null): string
 {
+    if ($maxStock !== null && $stock > $maxStock) {
+        return 'over';
+    }
     if ($minStock <= 0) {
         return 'none';
     }
@@ -71,9 +75,10 @@ function stock_status(int $stock, int $minStock): string
     return 'ok';
 }
 
-function stock_status_badge(int $stock, int $minStock): string
+function stock_status_badge(int $stock, int $minStock, ?int $maxStock = null): string
 {
-    return match (stock_status($stock, $minStock)) {
+    return match (stock_status($stock, $minStock, $maxStock)) {
+        'over'     => '<span class="sl-badge sl-badge--brand">Above maximum</span>',
         'critical' => '<span class="sl-badge sl-badge--danger">Critical</span>',
         'low'      => '<span class="sl-badge sl-badge--warning">Low stock</span>',
         'ok'       => '<span class="sl-badge sl-badge--success">In stock</span>',
@@ -339,10 +344,11 @@ function category_slug(string $name): string
 }
 
 /**
- * Save minimum stock (Managing Doctor+) and prices (Medical Director+, Sellables only).
+ * Save minimum and maximum stock (Managing Doctor+) and prices (Medical Director+, Sellables only).
+ * An empty maximum means no maximum.
  * Only values that changed are written. Returns the number of changed products.
  */
-function save_product_settings(array $user, array $minStocks, array $prices): int
+function save_product_settings(array $user, array $minStocks, array $prices, array $maxStocks = []): int
 {
     if (!can('set_min_stock', $user)) {
         throw new ValidationError('Your rank cannot change product settings.');
@@ -366,6 +372,29 @@ function save_product_settings(array $user, array $minStocks, array $prices): in
         }
         if ((int) $raw !== (int) $products[$id]['min_stock']) {
             $updates[$id]['min_stock'] = (int) $raw;
+        }
+    }
+
+    foreach ($maxStocks as $id => $raw) {
+        $id = (int) $id;
+        if (!isset($products[$id])) {
+            continue;
+        }
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            $max = null;
+        } elseif (ctype_digit($raw) && (int) $raw <= 1000000) {
+            $max = (int) $raw;
+        } else {
+            throw new ValidationError('Maximum stock for ' . $products[$id]['name'] . ' must be a whole number, or empty for no maximum.');
+        }
+        $min = $updates[$id]['min_stock'] ?? (int) $products[$id]['min_stock'];
+        if ($max !== null && $max < $min) {
+            throw new ValidationError('Maximum stock for ' . $products[$id]['name'] . ' (' . $max . ') cannot be lower than its minimum (' . $min . ').');
+        }
+        $old = $products[$id]['max_stock'] === null ? null : (int) $products[$id]['max_stock'];
+        if ($max !== $old) {
+            $updates[$id]['max_stock'] = $max;
         }
     }
 

@@ -68,8 +68,9 @@ view('header', ['pageTitle' => 'Stock', 'user' => $user]);
                 <table class="sl-table sl-table--fixed">
                     <colgroup>
                         <col>
-                        <col style="width: 140px">
-                        <col style="width: 140px">
+                        <col style="width: 130px">
+                        <col style="width: 130px">
+                        <col style="width: 130px">
                         <col style="width: 180px">
                     </colgroup>
                     <thead>
@@ -77,6 +78,7 @@ view('header', ['pageTitle' => 'Stock', 'user' => $user]);
                             <th>Product</th>
                             <th class="sl-col-num">In stock</th>
                             <th class="sl-col-num">Minimum</th>
+                            <th class="sl-col-num">Maximum</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -86,7 +88,8 @@ view('header', ['pageTitle' => 'Stock', 'user' => $user]);
                                 <td><?= e($p['name']) ?></td>
                                 <td class="sl-col-num"><?= (int) $p['stock'] ?></td>
                                 <td class="sl-col-num"><?= (int) $p['min_stock'] ?: '<span class="sl-muted">—</span>' ?></td>
-                                <td><?= stock_status_badge((int) $p['stock'], (int) $p['min_stock']) ?></td>
+                                <td class="sl-col-num"><?= $p['max_stock'] === null ? '<span class="sl-muted">—</span>' : (int) $p['max_stock'] ?></td>
+                                <td><?= stock_status_badge((int) $p['stock'], (int) $p['min_stock'], $p['max_stock'] === null ? null : (int) $p['max_stock']) ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>

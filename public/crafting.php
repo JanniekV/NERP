@@ -16,6 +16,10 @@ if (is_post()) {
         $result = craft_item($user, $selectedId, $quantity);
         flash('success', 'Crafted ' . $result['produced'] . ' ' . $result['name'],
             $result['crafts'] . ' craft' . ($result['crafts'] === 1 ? '' : 's') . ' logged. The ingredients have been taken out of stock.');
+        if ($result['max_stock'] !== null && $result['stock'] > $result['max_stock']) {
+            flash('warning', $result['name'] . ' is above its maximum',
+                'There are now ' . $result['stock'] . ' in stock; the maximum is ' . $result['max_stock'] . '.');
+        }
         redirect('crafting.php?item=' . $selectedId);
     } catch (ValidationError $e) {
         $error = $e->getMessage();
@@ -107,6 +111,13 @@ view('header', ['pageTitle' => 'Crafting', 'user' => $user]);
                     </thead>
                     <tbody data-ingredients></tbody>
                 </table>
+            </div>
+
+            <div class="sl-alert sl-alert--warning" role="status" data-max-alert hidden>
+                <div>
+                    <p class="sl-alert__title">Above the maximum</p>
+                    <p class="sl-alert__body" data-max-text></p>
+                </div>
             </div>
 
             <div class="sl-alert sl-alert--danger" role="alert" data-short-alert hidden>
