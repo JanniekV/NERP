@@ -5,6 +5,8 @@
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+/* Elements with the hidden attribute stay hidden, even when a class gives them display: flex/grid. */
+[hidden] { display: none !important; }
 body {
   margin: 0;
   background: var(--surface-100);
