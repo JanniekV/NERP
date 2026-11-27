@@ -20,7 +20,6 @@ const PERMISSIONS = [
     // Doctor and up
     'view_stock'             => RANK_DOCTOR,
     'log_stock_movement'     => RANK_DOCTOR,
-    'view_log'               => RANK_DOCTOR,
 
     // Senior Doctor and up
     'create_users'           => RANK_SENIOR_DOCTOR,
@@ -36,6 +35,7 @@ const PERMISSIONS = [
     'edit_users'             => RANK_MANAGING_DOCTOR, // rename, reset password
     'edit_civilians'         => RANK_MANAGING_DOCTOR,
     'set_min_stock'          => RANK_MANAGING_DOCTOR,
+    'view_log'               => RANK_MANAGING_DOCTOR, // the full Log page
     'view_cash'              => RANK_MANAGING_DOCTOR, // the Ledger
     'withdraw_cash'          => RANK_MANAGING_DOCTOR,
     'deposit_cash'           => RANK_MANAGING_DOCTOR,

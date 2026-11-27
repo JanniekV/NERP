@@ -125,7 +125,9 @@ view('header', ['pageTitle' => 'Dashboard', 'user' => $user]);
                         </li>
                     <?php endforeach; ?>
                 </ul>
-                <p class="sl-panel__body sl-small"><a href="<?= e(url('log.php')) ?>">Open the full log</a></p>
+                <?php if (can('view_log', $user)): ?>
+                    <p class="sl-panel__body sl-small"><a href="<?= e(url('log.php')) ?>">Open the full log</a></p>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
     </section>
