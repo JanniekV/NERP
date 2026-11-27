@@ -99,6 +99,20 @@ function can_deactivate_user(array $actor, int $targetLevel): bool
 }
 
 /**
+ * Some products may only be crafted and sold from a certain rank (products.min_rank_id).
+ * $product needs the keys min_rank_level and min_rank_name (NULL when everyone may).
+ */
+function product_allowed_for(array $product, array $user): bool
+{
+    return $product['min_rank_level'] === null || (int) $user['rank_level'] >= (int) $product['min_rank_level'];
+}
+
+function product_rank_message(array $product): string
+{
+    return 'Only from ' . $product['min_rank_name'] . ' and up.';
+}
+
+/**
  * Stop the page with a 403 if the logged-in user lacks the permission.
  */
 function require_permission(string $permission): array

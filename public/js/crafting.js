@@ -70,7 +70,7 @@
 
   form.addEventListener('click', function (event) {
     var tile = event.target.closest('.sl-tile[data-recipe]');
-    if (!tile) { return; }
+    if (!tile || tile.disabled) { return; }
     form.querySelectorAll('.sl-tile[data-recipe]').forEach(function (t) {
       t.setAttribute('aria-pressed', t === tile ? 'true' : 'false');
     });

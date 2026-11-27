@@ -124,11 +124,13 @@ function sellable_products(): array
 {
     return db()->query(
         'SELECT p.id, p.name, p.price, ps.quantity AS stock,
-                pl.name AS limit_name, pl.wait_hours, pl.max_per_sale
+                pl.name AS limit_name, pl.wait_hours, pl.max_per_sale,
+                mr.level AS min_rank_level, mr.name AS min_rank_name
          FROM products p
          JOIN categories c ON c.id = p.category_id AND c.is_sellable = 1
          JOIN product_stock ps ON ps.product_id = p.id
          JOIN purchase_limits pl ON pl.id = p.purchase_limit_id
+         LEFT JOIN ranks mr ON mr.id = p.min_rank_id
          ORDER BY pl.wait_hours, p.name'
     )->fetchAll();
 }
@@ -239,6 +241,9 @@ function create_sale(array $actor, int $civilianId, array $lines): array
         $product = $products[$productId] ?? null;
         if ($product === null) {
             throw new ValidationError('Only Sellables can be sold.');
+        }
+        if (!product_allowed_for($product, $actor)) {
+            throw new ValidationError($product['name'] . ': ' . product_rank_message($product));
         }
         if ($product['price'] === null) {
             throw new ValidationError($product['name'] . ' has no price yet. Ask a Medical Director to set it on the Products page.');

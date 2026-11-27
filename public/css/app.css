@@ -166,6 +166,12 @@
 .sl-tile--waiting { border-color: var(--warning); }
 .sl-tile__wait { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--warning); }
 .sl-tile:disabled { opacity: .55; cursor: not-allowed; }
+/* A product this rank may not craft or sell (e.g. Condoms below Managing Doctor) */
+/* Not faded like other disabled tiles, so the message stays readable */
+.sl-tile--locked, .sl-tile--locked:disabled { opacity: 1; background: var(--surface-300); border-style: dashed; }
+.sl-tile--locked:hover { border-color: var(--line-strong); }
+.sl-tile--locked .sl-tile__name, .sl-tile--locked .sl-tile__meta { color: var(--ink-muted); }
+.sl-tile__lock { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink); }
 .sl-chosen {
   display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
   padding: var(--space-3) var(--space-4); background: var(--accent-soft);

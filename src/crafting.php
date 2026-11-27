@@ -22,11 +22,13 @@ function crafting_recipes(): array
     $recipes = [];
 
     $rows = db()->query(
-        'SELECT r.product_id, r.yield, p.name, c.id AS category_id, c.name AS category_name, ps.quantity AS stock
+        'SELECT r.product_id, r.yield, p.name, c.id AS category_id, c.name AS category_name, ps.quantity AS stock,
+                mr.level AS min_rank_level, mr.name AS min_rank_name
          FROM recipes r
          JOIN products p ON p.id = r.product_id
          JOIN categories c ON c.id = p.category_id
          JOIN product_stock ps ON ps.product_id = p.id
+         LEFT JOIN ranks mr ON mr.id = p.min_rank_id
          ORDER BY c.id, p.name'
     )->fetchAll();
     foreach ($rows as $row) {
@@ -36,6 +38,8 @@ function crafting_recipes(): array
             'yield'         => (int) $row['yield'],
             'category_name' => $row['category_name'],
             'stock'         => (int) $row['stock'],
+            'min_rank_level' => $row['min_rank_level'] === null ? null : (int) $row['min_rank_level'],
+            'min_rank_name'  => $row['min_rank_name'],
             'ingredients'   => [],
         ];
     }
@@ -91,6 +95,9 @@ function craft_item(array $actor, int $productId, string $rawQuantity): array
     $recipe = $recipes[$productId] ?? null;
     if ($recipe === null) {
         throw new ValidationError('Choose an item to craft.');
+    }
+    if (!product_allowed_for($recipe, $actor)) {
+        throw new ValidationError($recipe['name'] . ': ' . product_rank_message($recipe));
     }
 
     $rawQuantity = trim($rawQuantity);

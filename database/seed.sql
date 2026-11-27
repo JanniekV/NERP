@@ -403,4 +403,9 @@ UPDATE products SET price = 10 WHERE name = 'Splint';
 UPDATE products SET price = 25 WHERE name = 'Strawberry salts';
 UPDATE products SET price = 15 WHERE name = 'Tourniquet';
 
+-- ------------------------------------------------------------
+-- RESTRICTED PRODUCTS: only this rank and up may craft and sell them
+-- ------------------------------------------------------------
+UPDATE products SET min_rank_id = (SELECT id FROM ranks WHERE name = 'Managing Doctor') WHERE name = 'Condoms';
+
 COMMIT;

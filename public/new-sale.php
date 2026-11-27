@@ -107,26 +107,30 @@ view('header', ['pageTitle' => 'New sale', 'user' => $user]);
                                     <?php
                                     $id = (int) $p['id'];
                                     $noPrice = $p['price'] === null;
+                                    $notAllowed = !product_allowed_for($p, $user);
                                     $waitUntil = $waiting[$id] ?? null;
                                     $waitText = $waitUntil
                                         ? 'Bought within the last ' . ((int) $p['wait_hours'] === 24 ? '24 hours' : '7 days') . '. Available again in ' . format_duration($waitUntil->getTimestamp() - time()) . '.'
                                         : '';
                                     ?>
                                     <button type="button"
-                                            class="sl-tile<?= $waitUntil ? ' sl-tile--waiting' : '' ?><?= (int) $p['stock'] === 0 ? ' sl-tile--empty' : '' ?>"
+                                            class="sl-tile<?= $waitUntil && !$notAllowed ? ' sl-tile--waiting' : '' ?><?= (int) $p['stock'] === 0 ? ' sl-tile--empty' : '' ?><?= $notAllowed ? ' sl-tile--locked' : '' ?>"
                                             data-id="<?= $id ?>"
                                             data-name="<?= e($p['name']) ?>"
                                             data-stock="<?= (int) $p['stock'] ?>"
                                             data-max="<?= (int) $p['max_per_sale'] ?>"
                                             data-price="<?= $noPrice ? '' : e($p['price']) ?>"
                                             data-warning="<?= e($waitText) ?>"
-                                            <?= $noPrice ? 'disabled' : '' ?>
+                                            <?= $noPrice || $notAllowed ? 'disabled' : '' ?>
+                                            <?= $notAllowed ? 'title="' . e(product_rank_message($p)) . '"' : '' ?>
                                             aria-pressed="<?= isset($selected[$id]) ? 'true' : 'false' ?>">
                                         <span class="sl-tile__name"><?= e($p['name']) ?></span>
                                         <span class="sl-tile__meta">
                                             <?= $noPrice ? 'No price set' : e(money($p['price'])) ?> · <?= (int) $p['stock'] ?> on hand
                                         </span>
-                                        <?php if ($waitUntil): ?>
+                                        <?php if ($notAllowed): ?>
+                                            <span class="sl-tile__lock"><?= e(product_rank_message($p)) ?></span>
+                                        <?php elseif ($waitUntil): ?>
                                             <span class="sl-tile__wait">Wait <?= countdown_tag($waitUntil) ?></span>
                                         <?php endif; ?>
                                     </button>

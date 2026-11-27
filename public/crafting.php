@@ -67,10 +67,15 @@ view('header', ['pageTitle' => 'Crafting', 'user' => $user]);
                     </summary>
                     <div class="sl-tiles">
                         <?php foreach ($items as $r): ?>
-                            <button type="button" class="sl-tile" data-recipe="<?= $r['product_id'] ?>"
+                            <?php $notAllowed = !product_allowed_for($r, $user); ?>
+                            <button type="button" class="sl-tile<?= $notAllowed ? ' sl-tile--locked' : '' ?>" data-recipe="<?= $r['product_id'] ?>"
+                                    <?= $notAllowed ? 'disabled title="' . e(product_rank_message($r)) . '"' : '' ?>
                                     aria-pressed="<?= $r['product_id'] === $selectedId ? 'true' : 'false' ?>">
                                 <span class="sl-tile__name"><?= e($r['name']) ?></span>
                                 <span class="sl-tile__meta"><?= $r['stock'] ?> on hand<?= $r['yield'] > 1 ? ' · makes ' . $r['yield'] : '' ?></span>
+                                <?php if ($notAllowed): ?>
+                                    <span class="sl-tile__lock"><?= e(product_rank_message($r)) ?></span>
+                                <?php endif; ?>
                             </button>
                         <?php endforeach; ?>
                     </div>

@@ -118,9 +118,11 @@ CREATE TABLE products (
     price             DECIMAL(10,2)    NULL,      -- Sellables only, set by Medical Director+
     purchase_limit_id TINYINT UNSIGNED NULL,      -- Sellables only
     min_stock         INT UNSIGNED     NOT NULL DEFAULT 0,
+    min_rank_id       TINYINT UNSIGNED NULL,      -- lowest rank that may craft and sell it (NULL = everyone allowed)
     PRIMARY KEY (id),
     UNIQUE KEY uq_products_name (name),
     CONSTRAINT fk_products_category       FOREIGN KEY (category_id)       REFERENCES categories (id),
+    CONSTRAINT fk_products_min_rank       FOREIGN KEY (min_rank_id)       REFERENCES ranks (id),
     CONSTRAINT fk_products_purchase_limit FOREIGN KEY (purchase_limit_id) REFERENCES purchase_limits (id),
     CONSTRAINT chk_products_price CHECK (price IS NULL OR price >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
