@@ -113,7 +113,7 @@ function log_products(): array
     return db()->query(
         'SELECT p.id, p.name, c.name AS category_name
          FROM products p JOIN categories c ON c.id = p.category_id
-         ORDER BY c.id, p.name'
+         ORDER BY c.id, p.sort_order IS NULL, p.sort_order, p.name'
     )->fetchAll();
 }
 

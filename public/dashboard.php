@@ -93,7 +93,7 @@ view('header', ['pageTitle' => 'Dashboard', 'user' => $user]);
                                 <span class="sl-feed__meta"><?= e($p['category_name']) ?></span>
                             </span>
                             <span class="sl-feed__side">
-                                <span class="sl-feed__title sl-num"><?= (int) $p['stock'] ?> / <?= (int) $p['min_stock'] ?></span>
+                                <span class="sl-feed__title sl-num"><?= (int) $p['stock'] ?> / <?= (int) $p['max_stock'] ?></span>
                                 <span><?= stock_status_badge((int) $p['stock'], (int) $p['min_stock']) ?></span>
                             </span>
                         </li>

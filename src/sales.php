@@ -133,7 +133,7 @@ function sellable_products(): array
          JOIN purchase_limits pl ON pl.id = p.purchase_limit_id
          LEFT JOIN ranks mr ON mr.id = p.min_rank_id
          LEFT JOIN purchase_groups pg ON pg.id = p.purchase_group_id
-         ORDER BY pl.wait_hours, p.name'
+         ORDER BY p.sort_order IS NULL, p.sort_order, p.name'
     )->fetchAll();
 }
 

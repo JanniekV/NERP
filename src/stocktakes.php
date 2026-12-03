@@ -110,7 +110,7 @@ function stocktake_items(int $stocktakeId): array
          JOIN products p ON p.id = sti.product_id
          JOIN categories c ON c.id = p.category_id
          WHERE sti.stocktake_id = ?
-         ORDER BY c.id, p.name'
+         ORDER BY c.id, p.sort_order IS NULL, p.sort_order, p.name'
     );
     $stmt->execute([$stocktakeId]);
     return $stmt->fetchAll();

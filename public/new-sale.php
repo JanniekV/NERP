@@ -53,7 +53,7 @@ $waiting = waiting_products((int) $civilian['id'], $products);
 $lastPurchases = last_purchase_per_product((int) $civilian['id']);
 $lastPurchaseAt = $lastPurchases ? max($lastPurchases) : null;
 
-// Group the tiles by purchase limit: Daily, Weekly.
+// Group the tiles by purchase limit: Daily, Weekly. Within a group the fixed sort_order applies.
 $groups = [];
 foreach ($products as $p) {
     $groups[$p['limit_name']][] = $p;

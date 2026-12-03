@@ -38,7 +38,7 @@ function products_with_stock(): array
          FROM products p
          JOIN categories c ON c.id = p.category_id
          JOIN product_stock ps ON ps.product_id = p.id
-         ORDER BY c.id, p.name'
+         ORDER BY c.id, p.sort_order IS NULL, p.sort_order, p.name'
     )->fetchAll();
 }
 

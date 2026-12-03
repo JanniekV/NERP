@@ -29,7 +29,7 @@ function crafting_recipes(): array
          JOIN categories c ON c.id = p.category_id
          JOIN product_stock ps ON ps.product_id = p.id
          LEFT JOIN ranks mr ON mr.id = p.min_rank_id
-         ORDER BY c.id, p.name'
+         ORDER BY c.id, p.sort_order IS NULL, p.sort_order, p.name'
     )->fetchAll();
     foreach ($rows as $row) {
         $recipes[(int) $row['product_id']] = [

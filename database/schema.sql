@@ -138,6 +138,7 @@ CREATE TABLE products (
     id                INT UNSIGNED     NOT NULL AUTO_INCREMENT,
     category_id       TINYINT UNSIGNED NOT NULL,
     name              VARCHAR(100)     NOT NULL,
+    sort_order        INT UNSIGNED     NULL,      -- fixed display order; NULL = alphabetical after the numbered ones
     price             DECIMAL(10,2)    NULL,      -- Sellables only, set by Medical Director+
     purchase_limit_id TINYINT UNSIGNED NULL,      -- Sellables only
     min_stock         INT UNSIGNED     NOT NULL DEFAULT 0,

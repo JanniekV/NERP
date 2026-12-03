@@ -404,6 +404,21 @@ UPDATE products SET price = 25 WHERE name = 'Strawberry salts';
 UPDATE products SET price = 15 WHERE name = 'Tourniquet';
 
 -- ------------------------------------------------------------
+-- DISPLAY ORDER: the Sellables in a fixed order, the rest stays alphabetical
+-- ------------------------------------------------------------
+UPDATE products SET sort_order = 1  WHERE name = 'Anti venom';
+UPDATE products SET sort_order = 2  WHERE name = 'Herbal bandage';
+UPDATE products SET sort_order = 3  WHERE name = 'Tourniquet';
+UPDATE products SET sort_order = 4  WHERE name = 'Splint';
+UPDATE products SET sort_order = 5  WHERE name = 'Strawberry salts';
+UPDATE products SET sort_order = 6  WHERE name = 'Mint salts';
+UPDATE products SET sort_order = 7  WHERE name = 'Lavender Tea';
+UPDATE products SET sort_order = 8  WHERE name = 'Ginseng tea';
+UPDATE products SET sort_order = 9  WHERE name = 'Honey lemon tea';
+UPDATE products SET sort_order = 10 WHERE name = 'Condoms';
+UPDATE products SET sort_order = 11 WHERE name = 'Pet Tonic';
+
+-- ------------------------------------------------------------
 -- PURCHASE GROUPS: products in one group share the wait time and the max per sale
 -- ------------------------------------------------------------
 INSERT INTO purchase_groups (name) VALUES ('Salts');
