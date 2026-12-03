@@ -60,8 +60,12 @@ view('header', ['pageTitle' => 'Stock movement', 'user' => $user]);
         <div>
             <p class="sl-label">Items — tap to choose one or more</p>
             <?php foreach ($groups as $category => $items): ?>
-                <?php $hasSelected = array_intersect_key($selected, array_flip(array_column($items, 'id'))) !== []; ?>
-                <details class="sl-picker-group" <?= $hasSelected ? 'open' : '' ?>>
+                <?php
+                // Sellables and Medications are always open; the others open when one of their items is chosen.
+                $hasSelected = array_intersect_key($selected, array_flip(array_column($items, 'id'))) !== [];
+                $alwaysOpen = in_array($category, ['Sellable', 'Medications'], true);
+                ?>
+                <details class="sl-picker-group" <?= $hasSelected || $alwaysOpen ? 'open' : '' ?>>
                     <summary class="sl-picker-group__summary">
                         <span class="sl-dot sl-dot--<?= e(category_slug($category)) ?>" aria-hidden="true"></span>
                         <span class="sl-picker-group__name"><?= e($category) ?></span>
